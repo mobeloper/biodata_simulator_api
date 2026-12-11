@@ -20,6 +20,8 @@ export const conditions = {
     traits: { rhythm: "afib" }, shifts: { heartRate: 25, systolic: 4 } },
   sleep_apnea: { label: "Obstructive sleep apnea", icd10: "G47.33", snomed: "78275009",
     traits: { apneaIndex: 20 }, shifts: { spo2: -1, systolic: 8, heartRate: 3 } },
+  obesity: { label: "Obesity", icd10: "E66.9", snomed: "414916001",
+    shifts: { systolic: 12, diastolic: 7, glucoseFasting: 18, hba1c: 0.5 } },
   fever: { label: "Fever", icd10: "R50.9", snomed: "386661006",
     shifts: { temperature: 1.8, heartRate: 18, respiratoryRate: 4 } },
   sepsis: { label: "Sepsis", icd10: "A41.9", snomed: "91302008",
