@@ -309,22 +309,29 @@ export function getPatient(req, res) {
     }
 }
 
-// GET /v1/signals/ecg?seed=&hr=&fs=&durationSec=&rhythm=sinus|afib&noise=
-// If hr is omitted and age/sex/condition are given, HR comes from the generated patient.
+// Signals: GET /v1/signals/{ecg|ppg|hrv}?seed=&hr=&fs=&durationSec=&rhythm=&noise=&ectopicRate=
+// rhythm: sinus|bradycardia|tachycardia|afib|vtach|pvc|pac. ECG, PPG and HRV share the same beat times
+// for the same seed/hr/rhythm. If hr is omitted and age/sex/condition are given, HR comes from the generated patient.
 import { generateEcg } from "../engine/signals/ecg.js";
-export function getEcg(req, res) {
+import { generatePpg } from "../engine/signals/ppg.js";
+import { generateHrv } from "../engine/signals/hrv.js";
+
+const signalHandler = (generator) => (req, res) => {
     try {
         const q = req.query;
         const num = (v) => (v !== undefined ? Number(v) : undefined);
         const seed = q.seed ?? Date.now();
         let hr = num(q.hr);
-        if (hr === undefined && (q.age || q.sex || q.condition)) {
+        if (hr === undefined && (q.age || q.sex || q.condition) && !["bradycardia", "tachycardia", "vtach", "afib"].includes(q.rhythm)) {
             hr = generatePatient({ seed, age: num(q.age), sex: q.sex, condition: q.condition, severity: q.severity }).vitals.heartRate.value;
         }
-        const opts = { seed, hr, fs: num(q.fs), durationSec: num(q.durationSec), rhythm: q.rhythm, noise: num(q.noise) };
+        const opts = { seed, hr, fs: num(q.fs), durationSec: num(q.durationSec), rhythm: q.rhythm, noise: num(q.noise), ectopicRate: num(q.ectopicRate) };
         Object.keys(opts).forEach((k) => opts[k] === undefined && delete opts[k]);
-        res.status(200).json(generateEcg(opts));
+        res.status(200).json(generator(opts));
     } catch (error) {
         res.status(400).json({ message: error.message });
     }
-}
+};
+export const getEcg = signalHandler(generateEcg);
+export const getPpg = signalHandler(generatePpg);
+export const getHrv = signalHandler(generateHrv);

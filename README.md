@@ -28,7 +28,9 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Age- and sex-specific resting vitals (HR, BP, RR, SpO2, temp, glucose, HbA1c) | ✅ |
 | Condition profiles with severity (hypertension, diabetes, COPD, asthma, heart failure, fever, sepsis) | ✅ |
 | ECG waveform (sinus / atrial fibrillation, noise, R-peak labels) | ✅ |
-| Other time-series signals (PPG, CGM, HRV) | planned |
+| Rhythms: sinus, bradycardia, tachycardia, AFib, ventricular tachycardia, PVC, PAC | ✅ |
+| PPG waveform and HRV metrics (SDNN, RMSSD, pNN50) from the same beats as the ECG | ✅ |
+| CGM glucose time series | planned |
 | FHIR R4 / HL7 v2 / CSV / Parquet output | planned |
 | Cohorts, streaming, fault injection | planned |
 
@@ -76,7 +78,7 @@ curl "http://localhost:8080/v1/patients?seed=1&age=60&sex=female&condition=type2
 ```
 Query parameters: `seed`, `age` (0–120), `sex` (`female|male`), `condition`, `severity` (`mild|moderate|severe`). Conditions today: healthy, hypertension, type1/type2 diabetes, COPD, asthma, heart failure, fever, sepsis.
 
-ECG: `GET /v1/signals/ecg?seed=1&fs=250&durationSec=10&rhythm=sinus|afib` returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
+Signals: `GET /v1/signals/{ecg,ppg,hrv}?seed=1&durationSec=10&rhythm=sinus` (rhythm: `sinus|bradycardia|tachycardia|afib|vtach|pvc|pac`; optional `hr`, `fs`, `noise`, `ectopicRate`). ECG, PPG and HRV with the same seed/hr/rhythm share identical beat times. ECG returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
 
 Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes enabled by `METRIPORT_API_KEY`) remain available.
 
@@ -84,7 +86,8 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [x] Seeded deterministic engine, age/sex reference ranges, condition profiles (`engine/`)
 - [ ] More conditions, labs, medications, longitudinal timelines
 - [x] ECG waveform generator (`GET /v1/signals/ecg`)
-- [ ] Time-series signals: HRV, PPG, SpO2, respiration, CGM glucose, accelerometer — with noise and artifact injection
+- [x] More rhythms (bradycardia, tachycardia, AFib, VT, PVC, PAC), PPG and HRV from shared beat times
+- [ ] More time-series signals: SpO2, respiration, CGM glucose, accelerometer — with noise and artifact injection
 - [ ] **FHIR R4** output (Patient, Observation, Condition, Bundle, `$export`)
 - [ ] **HL7 v2** (ADT, ORU) incl. MLLP
 - [ ] Cohort generation (N patients, NDJSON/CSV/Parquet), streaming, fault injection

@@ -33,3 +33,49 @@ test("rejects invalid input", () => {
   assert.throws(() => generateEcg({ hr: 5 }), RangeError);
   assert.throws(() => generateEcg({ durationSec: 600 }), RangeError);
 });
+
+import { generateBeats } from "../engine/signals/beats.js";
+import { generatePpg } from "../engine/signals/ppg.js";
+import { generateHrv } from "../engine/signals/hrv.js";
+
+test("rhythms: bradycardia/tachycardia/vtach default rates", () => {
+  const rate = (rhythm) => { const e = generateEcg({ seed: 1, rhythm, durationSec: 30 }); return e.labels.rPeaks.length * 2; };
+  assert.ok(rate("bradycardia") < 55);
+  assert.ok(rate("tachycardia") > 115);
+  assert.ok(rate("vtach") > 150);
+});
+
+test("pvc: premature beats with compensatory pause, labelled; pac has non-compensatory pause", () => {
+  const { beats } = generateBeats({ seed: 4, rhythm: "pvc", durationSec: 120, ectopicRate: 0.2 });
+  const ectopic = beats.filter((b) => b.type === "pvc");
+  assert.ok(ectopic.length > 5);
+  const i = beats.findIndex((b) => b.type === "pvc");
+  assert.ok(beats[i - 1].rr < 0.7 * beats[i - 2].rr + 0.2 * beats[i - 2].rr); // early arrival
+  assert.ok(beats[i].rr > beats[i - 2].rr); // pause after
+  const ecg = generateEcg({ seed: 4, rhythm: "pvc", durationSec: 30, ectopicRate: 0.2 });
+  assert.ok(ecg.labels.beatTypes.includes("pvc"));
+});
+
+test("ECG, PPG and HRV share beat times", () => {
+  const p = { seed: 9, rhythm: "pvc", hr: 70, durationSec: 20, ectopicRate: 0.15 };
+  const ecg = generateEcg({ ...p, fs: 250 });
+  const ppg = generatePpg({ ...p, fs: 100 });
+  const hrv = generateHrv(p);
+  const t = ecg.labels.rPeaks.map((i) => i / 250);
+  hrv.beatTimesSec.filter((x) => x < 19.9).forEach((x, k) => assert.ok(Math.abs(x - t[k]) < 0.005));
+  ppg.labels.systolicPeaks.slice(0, 5).forEach((s, k) => assert.ok(Math.abs(s / 100 - t[k] - 0.2) < 0.02));
+});
+
+test("HRV: afib has far higher SDNN than sinus; vtach is regular and fast", () => {
+  const s = generateHrv({ seed: 1, durationSec: 120 }).metrics;
+  const a = generateHrv({ seed: 1, durationSec: 120, rhythm: "afib" }).metrics;
+  const v = generateHrv({ seed: 1, durationSec: 60, rhythm: "vtach" }).metrics;
+  assert.ok(a.sdnnMs > 3 * s.sdnnMs);
+  assert.ok(s.sdnnMs > 15 && s.sdnnMs < 80);
+  assert.ok(v.meanHrBpm > 150 && v.sdnnMs < 20);
+});
+
+test("PPG is deterministic and validates rhythm", () => {
+  assert.deepEqual(generatePpg({ seed: 2 }), generatePpg({ seed: 2 }));
+  assert.throws(() => generatePpg({ rhythm: "nope" }), RangeError);
+});
