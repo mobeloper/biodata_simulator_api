@@ -5,7 +5,9 @@
   "description": "Web app that showcases the Biodata Simulator engine: every biosignal, patients, FHIR and HL7, generated in the browser",
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "engines": { "node": ">=20.9.0" },
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -22,6 +24,7 @@
     "@radix-ui/react-switch": "1.4.1",
     "@radix-ui/react-tabs": "1.2.1",
     "@radix-ui/react-tooltip": "1.4.1",
+    "@vercel/speed-insights": "2.1.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.76.0",

@@ -3,7 +3,7 @@
 A minimal, fast showcase of the engine: every biosignal, synthetic patients and cohorts, and the same data as FHIR R4 and HL7 v2. **It runs the repository's engine in your browser**, so there is no backend to host, it deploys as a static site, and what you see is byte-identical to what the API returns for the same seed.
 
 - Next.js (App Router) + TypeScript, static export, Tailwind CSS v4, Radix primitives, uPlot for waveforms
-- No authentication, no analytics, no third-party requests (fonts are self-hosted)
+- No authentication, no cookies, no tracking and no third-party requests (fonts are self-hosted). The only measurement is anonymous page-speed metrics through [Vercel Speed Insights](https://vercel.com/docs/speed-insights) on the production deployment, served from the site's own origin (see Monitoring)
 - Light clinical theme by default, with a dark "patient monitor" theme
 
 ## Run it
@@ -45,7 +45,15 @@ See [docs/design-system.md](../docs/design-system.md) for tokens, components and
 
 Every pull request gets a preview deployment. If you cannot include files outside the root directory, build from the repository root instead: Root Directory empty, build command `cd web && npm ci && npm run build`, output directory `web/out`.
 
+## Monitoring (Vercel Speed Insights)
+The production site reports anonymous Core Web Vitals (LCP, INP, CLS, ...) to Vercel Speed Insights, so we can see real-world performance. Vercel documents it as cookie-free; the script and its beacon are served from this site's own origin (`/_vercel/speed-insights/*`).
+- **Enable it once** in Vercel: Project, then **Speed Insights**, then **Enable**, and redeploy. Data appears in the same tab after visits. Check the limits of your Vercel plan.
+- **Only on production.** `lib/analytics.ts` turns it on when `VERCEL_ENV=production`: local development, preview deployments, forks and any other host make no measurement requests, and the library is not even downloaded there (it is lazy-loaded by `components/layout/analytics.tsx`). The footer discloses it.
+- **Opt out:** set `NEXT_PUBLIC_SPEED_INSIGHTS=off` in the Vercel project (or remove the `<Analytics>` line in `app/layout.tsx`).
+- It is the only measurement the site does; do not add other analytics (see Conventions).
+
 ## Conventions
+- Make no runtime network requests beyond the site's own origin (no CDNs, fonts or analytics); the single exception is Vercel Speed Insights (production only, see Monitoring).
 - Import the engine **only** through `lib/engine.ts`. Add types there.
 - Use design tokens (`bg-surface`, `text-muted`, `var(--primary)`), never raw colours, so both themes work.
 - Keep pages as server components and put interactivity in small client components. `lib/controls.ts` pulls the whole OpenAPI document, so import it only from server components and pass specs down as props.

@@ -57,3 +57,17 @@ describe("metrics", () => {
     expect(items.find((i) => i.key === "meanMgdl")).toMatchObject({ label: "Mean", unit: "mg/dL" });
   });
 });
+
+import { speedInsightsEnabled } from "@/lib/analytics";
+
+describe("speed insights gate", () => {
+  it("loads only on the Vercel production deployment", () => {
+    expect(speedInsightsEnabled({ VERCEL_ENV: "production" })).toBe(true);
+    expect(speedInsightsEnabled({ VERCEL_ENV: "preview" })).toBe(false);
+    expect(speedInsightsEnabled({ VERCEL_ENV: "development" })).toBe(false);
+    expect(speedInsightsEnabled({})).toBe(false); // local dev and non-Vercel hosts
+  });
+  it("can be switched off explicitly", () => {
+    expect(speedInsightsEnabled({ VERCEL_ENV: "production", NEXT_PUBLIC_SPEED_INSIGHTS: "off" })).toBe(false);
+  });
+});

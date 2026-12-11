@@ -4,6 +4,8 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { speedInsightsEnabled } from "@/lib/analytics";
+import { Analytics } from "@/components/layout/analytics";
 import { GITHUB_URL } from "@/lib/utils";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://biodata-simulator.vercel.app";
@@ -53,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <Analytics enabled={speedInsightsEnabled()} />
       </body>
     </html>
   );

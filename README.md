@@ -195,7 +195,7 @@ sequenceDiagram
 | `scripts/`, `test/` | HL7 sender, OpenAPI and roadmap generators; `node:test` suites |
 
 ## Web app
-**Live demo: https://biodata-simulator.vercel.app**. A minimal, fast showcase lives in [`web/`](web/): a home page with a live patient monitor, a gallery and explorer for **every biosignal** (parameters, ground-truth labels, and the same data as FHIR and HL7), and synthetic patients and cohorts, in a light clinical theme with a dark patient-monitor mode. It **runs the engine in the browser**, so it needs no backend and deploys as a static site (free on Vercel); there is no login, tracking or third-party request.
+**Live demo: https://biodata-simulator.vercel.app**. A minimal, fast showcase lives in [`web/`](web/): a home page with a live patient monitor, a gallery and explorer for **every biosignal** (parameters, ground-truth labels, and the same data as FHIR and HL7), and synthetic patients and cohorts, in a light clinical theme with a dark patient-monitor mode. It **runs the engine in the browser**, so it needs no backend and deploys as a static site (free on Vercel); there is no login, no cookies and no third-party request. The production site only reports anonymous page-speed metrics through Vercel Speed Insights (same origin, disclosed in the footer).
 ```bash
 cd web && npm ci && npm run dev      # http://localhost:3000
 ```
