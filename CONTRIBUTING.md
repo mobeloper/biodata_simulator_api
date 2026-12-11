@@ -9,6 +9,9 @@ Thanks for helping build an open-source synthetic healthcare data generator! All
 - **Standards**: FHIR R4 and HL7 v2 output exist in `formatters/`; help is wanted to validate them with the official tools, add resource types (Encounter, MedicationStatement, DiagnosticReport, Device) and standard codes for waveforms.
 - **Docs, tests, bug reports.** Look for issues labeled `good first issue`.
 
+## Validating FHIR/HL7 changes
+If you touch `formatters/fhir/` or `formatters/hl7v2/`, run `bash validation/run.sh all` (needs Java 17+ and Maven; see the README). CI runs the same checks.
+
 ## Setup
 ```bash
 npm install

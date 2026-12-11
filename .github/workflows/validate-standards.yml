@@ -1,0 +1,82 @@
+name: Validate FHIR and HL7 output
+# Runs the generated FHIR and HL7 v2 output through external validators:
+#   FHIR  -> official HL7 FHIR Validator (validator_cli.jar), pinned and SHA-256 verified
+#   HL7v2 -> HAPI (reference open-source HL7 v2 library), v2.5.1 model and default validation rules
+# Both also run known-bad inputs that MUST be rejected, so a validator that accepts everything fails the build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"   # weekly: catches terminology/profile changes in the validators' packages
+permissions:
+  contents: read
+jobs:
+  fhir:
+    name: FHIR R4 (official validator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Cache validator jar and FHIR packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            validation/.cache
+            ~/.fhir
+          key: fhir-validator-7.0.6
+      - name: Validate (structure and profiles; no terminology server)
+        run: bash validation/run.sh fhir
+      - name: Terminology check (informational; LOINC/SNOMED/ICD via tx.fhir.org)
+        continue-on-error: true
+        env:
+          FHIR_TX: https://tx.fhir.org/r4
+          VALIDATION_OUT: validation/.out-tx
+        run: bash validation/run.sh fhir
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fhir-validation-report
+          path: |
+            validation/.out/fhir-report.txt
+            validation/.out-tx/fhir-report.txt
+          if-no-files-found: ignore
+  hl7:
+    name: HL7 v2.5.1 (HAPI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: validation/hl7v2/pom.xml
+      - run: npm ci
+      - name: Validate with HAPI
+        run: bash validation/run.sh hl7
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hl7-validation-report
+          path: |
+            validation/.out/hl7-report.txt
+            validation/.out/hl7-negative.txt
+          if-no-files-found: ignore

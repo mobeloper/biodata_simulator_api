@@ -41,7 +41,8 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
 | CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
-| Official FHIR validator and HL7 conformance checks in CI; extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
+| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ⚠️ workflow written, **first CI run pending**; results may reveal real findings |
+| Extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
 | HL7 v2 orders/results flows (ORM), more ADT events | 🗓 |
 | More conditions, labs and medications (obesity, CKD, anemia, lipids); longitudinal timelines | 🗓 |
 | Multi-channel EEG, gyroscope/GPS, temperature; ECG morphology for conditions (ST changes, blocks) | 🗓 |
@@ -163,7 +164,7 @@ curl "http://localhost:8080/fhir/metadata"
 - `/fhir/$generate` accepts GET query or POST JSON body: `seed`, `age`, `sex`, `condition`, `severity`, `date` (anchor timestamp, default `2026-01-01T00:00:00Z`), `signals` (comma list of `ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg`), plus the signal parameters (`durationSec`, `fs`, `rhythm`, `days`, ...).
 - Every resource carries `meta.security` = `HTEST` (test health data) and a `synthetic` tag. Patient names are placeholders.
 - Vitals and labs use LOINC and UCUM (BP as the 85354-9 panel); Conditions carry SNOMED CT and ICD-10-CM; waveforms and CGM are `valueSampledData` (period in ms, missing readings as `E`). Waveform/signal observation codes use a project-local code system because no standard code was verified for them. Steps use LOINC 55423-8.
-- Status: structure is covered by unit tests (ids, references, SampledData shape, tags). It has **not yet been run through the official HL7 FHIR validator**; that is on the roadmap.
+- Status: structure is covered by unit tests (ids, references, SampledData shape, tags). A CI job now runs it through the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)); until that job has passed on `main` treat it as **not yet validated**; that is on the roadmap.
 
 ## HL7 v2
 ```bash
@@ -177,7 +178,7 @@ Messages are HL7 v2.5.1 ER7 (`x-application/hl7-v2+er7`, `\r` segment separators
 - **ADT:** `MSH, EVN, PID, PV1`, plus `DG1` (ICD-10-CM) for each condition (except A03).
 - **ORU^R01:** one `OBR` for vitals and labs, with `OBX` rows carrying LOINC codes, UCUM units, reference ranges (age/sex ±2 SD, or clinical cut-offs for SpO2, fasting glucose and HbA1c) and `H`/`L`/`N` flags. Each requested signal gets its own `OBR`. Waveforms are `OBX` of type `NA` (numeric array, `^`-separated) with an `NTE` giving the sampling rate; 12-lead ECG and accelerometer use the OBX sub-ID for lead/axis. Signal codes use the local coding system `L`.
 - **MLLP:** set `MLLP_PORT=2575` to start a listener (binds `127.0.0.1` unless `MLLP_HOST` is set) that ACKs every message (`AA`, or `AE` if unparseable). To push generated messages into your own interface engine or system under test: `node scripts/hl7-send.js <host> <port> <adt|oru> seed=1 condition=hypertension signals=ecg`.
-- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). It has **not been validated against a formal HL7 conformance profile or an external parser** such as HAPI, so treat the segment details as a good-faith baseline.
+- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). A CI job now parses it with **HAPI**, the reference open-source HL7 v2 library (see [Validation](#validation-fhir-and-hl7)); until that has passed on `main`, and since no formal conformance profile is checked, treat the segment details as a good-faith baseline.
 
 ## Cohorts and bulk export (CSV, NDJSON, Parquet)
 ```bash
@@ -246,3 +247,13 @@ Resources: `biodata://capabilities`, `biodata://schemas/export` (column schemas)
 - **Files:** `export_dataset_file` writes only inside `MCP_OUTPUT_DIR` (default `<tmp>/biodata-simulator-exports`); the file name is sanitized, so a caller cannot choose another directory.
 - **Remote (optional):** `MCP_HTTP=true npm start` also serves a stateless Streamable HTTP endpoint at `POST /mcp`. It has no file-export tool, and `MCP_TOKEN=<secret>` requires `Authorization: Bearer <secret>`. If you expose it beyond localhost, put it behind TLS and authentication.
 - All data is synthetic. Agents should not use it for clinical decisions; the server instructions say so.
+
+## Validation (FHIR and HL7)
+Generated output is checked by external tools, not just by this project's own tests (`.github/workflows/validate-standards.yml`, also runnable locally):
+```bash
+bash validation/run.sh all      # or: fhir | hl7     (npm run validate:standards)
+```
+- **FHIR R4:** the official [HL7 FHIR Validator](https://github.com/hapifhir/org.hl7.fhir.core) (`validator_cli.jar` 7.0.6, pinned and verified against a SHA-256 before it runs) checks about 27 generated resources and bundles: every condition profile, all 11 signals, a cohort bundle, a searchset, the CapabilityStatement and the OperationDefinition. It validates structure and the FHIR vital-sign profiles. By default no terminology server is used; a second, non-blocking CI step also checks LOINC/SNOMED/ICD-10 codes against `tx.fhir.org`.
+- **HL7 v2.5.1:** [HAPI](https://hapifhir.github.io/hapi-hl7v2/) 2.6.0 parses about 47 generated messages (ADT A01/A03/A04/A08 and ORU^R01 with every signal) with its default validation rules (data-type formats such as TS, DT, NM, SI) and the v2.5.1 message model, and checks the version, processing id `T`, structure name and that each message re-encodes. HAPI is the reference open-source library; HL7 International publishes no official command-line validator for v2 messages, and **no formal conformance profile is checked**.
+- **Negative controls:** both validators are also run on deliberately broken inputs (`validation/negative/`) and the job fails if any is accepted, because a validator that accepts everything proves nothing.
+- **Needs** Node, Java 17+ and (for HL7) Maven; the first FHIR run downloads about 195 MB into `validation/.cache`.

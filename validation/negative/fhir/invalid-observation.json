@@ -1,0 +1,7 @@
+{
+  "resourceType": "Observation",
+  "id": "bad-observation",
+  "subject": { "reference": "Patient/does-not-exist" },
+  "valueQuantity": { "value": "not-a-number", "unit": "bpm" },
+  "gender": "this-is-not-an-observation-field"
+}

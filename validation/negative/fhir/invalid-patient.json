@@ -1,0 +1,6 @@
+{
+  "resourceType": "Patient",
+  "id": "bad patient id with spaces",
+  "gender": "robot",
+  "birthDate": "2026-13-45"
+}

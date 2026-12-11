@@ -102,3 +102,9 @@ dist
 
 # TernJS port file
 .tern-port
+
+# External validator working files
+validation/.out/
+validation/.out-tx/
+validation/.cache/
+validation/hl7v2/target/
