@@ -29,11 +29,16 @@ export function generatePatient({ seed = 1, age, sex, condition = "healthy", sev
     vitals[name] = { value: Math.round(value * 10) / 10, unit: r.unit, loinc: r.loinc };
   }
   const c = conditions[condition];
+  const baseHeight = age < 18 ? 50 + age * 6.5 : (sex === "female" ? 162 : 175);
+  const heightCm = Math.round(rng.bounded(baseHeight, age < 18 ? 4 : 6.5, 45, 210) * 10) / 10;
+  const baseBmi = (age < 18 ? 16 + age * 0.3 : 23.5) + (condition === "obesity" ? 10 * k : 0);
+  const bmi = Math.round(rng.bounded(baseBmi, 2.5, 13, 60) * 10) / 10;
+  const weightKg = Math.round(bmi * (heightCm / 100) ** 2 * 10) / 10;
   return {
     id: `synthetic-${createRng(`${seed}:id`).int(1e8, 9e8)}`,
     synthetic: true,
     seed,
-    demographics: { age, sex },
+    demographics: { age, sex, heightCm, weightKg, bmi },
     conditions: condition === "healthy" ? [] : [{ code: condition, label: c.label, icd10: c.icd10, snomed: c.snomed, severity }],
     vitals,
     traits: scaleTraits(c.traits, k),
