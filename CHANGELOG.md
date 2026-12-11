@@ -1,0 +1,8 @@
+# Changelog
+
+## Unreleased
+- Seeded deterministic engine (`engine/`), age/sex reference vitals, condition profiles
+- `GET /v1/patients`
+- Metriport proxy routes now require `METRIPORT_API_KEY` (see `.env.sample`)
+- License changed to AGPL-3.0-or-later
+- Community files, CITATION.cff, llms.txt, docs

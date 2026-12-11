@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Biodata Simulator API"
+abstract: "Open-source, self-hosted API that generates realistic synthetic patients and biosignals for training and testing healthcare AI, devices and systems."
+type: software
+authors:
+  - family-names: Michel
+    given-names: Eric
+repository-code: "https://github.com/mobeloper/biodata_simulator_api"
+license: AGPL-3.0-or-later
+keywords:
+  - synthetic data
+  - healthcare
+  - FHIR
+  - HL7
+  - biosignals
+  - digital health

@@ -1,0 +1,16 @@
+# Biodata Simulator API
+
+> Open-source (AGPL-3.0), self-hosted REST API that generates realistic, reproducible, synthetic patients and biosignals (vitals, labs, conditions) for any age and sex, healthy or sick. No real patient data or PHI. Used to train/test healthcare AI models and agents, validate apps and medical devices, and test EHR/FHIR/HL7 integrations.
+
+Status: early development. Implemented: seeded engine, age/sex reference vitals, condition profiles, `GET /v1/patients`. Planned: time-series signals (ECG, PPG, CGM), FHIR R4, HL7 v2, cohorts, streaming.
+
+## Docs
+- [README](README.md): quickstart, endpoints, roadmap
+- [FAQ](docs/FAQ.md): common questions and direct answers
+- [Contributing](CONTRIBUTING.md)
+- [Adding a condition](docs/adding-a-condition.md)
+- [Compliance notes](docs/compliance.md)
+
+## Key facts
+- Deterministic: same `seed` and parameters give identical output.
+- Not certified for HIPAA/HITRUST; synthetic by construction. Not for clinical decisions.

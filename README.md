@@ -3,6 +3,11 @@
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![Status](https://img.shields.io/badge/status-early%20development-orange)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
+![Node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![Synthetic data](https://img.shields.io/badge/data-100%25%20synthetic-informational)
+![FHIR R4](https://img.shields.io/badge/FHIR%20R4-planned-lightgrey)
+![HL7 v2](https://img.shields.io/badge/HL7%20v2-planned-lightgrey)
+[![GitHub stars](https://img.shields.io/github/stars/mobeloper/biodata_simulator_api?style=social)](https://github.com/mobeloper/biodata_simulator_api)
 
 **Self-hosted REST API that generates realistic, reproducible, synthetic patients and biosignals — for any age, either sex, healthy or sick — with no real humans and no PHI.**
 
@@ -15,6 +20,30 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 - **Reproducible** — pass a `seed`; the same seed and parameters always return identical output.
 - **Clinically grounded** — age/sex-specific reference ranges plus condition profiles (not uniform random numbers).
 - **Self-hostable** — run it on your own infrastructure, air-gapped if needed.
+
+## Features
+| Capability | Status |
+|---|---|
+| Deterministic seeds (reproducible output) | ✅ |
+| Age- and sex-specific resting vitals (HR, BP, RR, SpO2, temp, glucose, HbA1c) | ✅ |
+| Condition profiles with severity (hypertension, diabetes, COPD, asthma, heart failure, fever, sepsis) | ✅ |
+| Time-series biosignals (ECG, PPG, CGM, HRV) | planned |
+| FHIR R4 / HL7 v2 / CSV / Parquet output | planned |
+| Cohorts, streaming, fault injection | planned |
+
+## Architecture
+```
+request ──► routes ──► controllers ──► engine/ (seeded rng → reference ranges → condition shifts)
+                                          └──► formatters (JSON today; FHIR, HL7 v2, CSV planned)
+```
+
+## How it compares
+| | Biodata Simulator | Synthea | Real datasets (e.g. MIMIC) |
+|---|---|---|---|
+| Real patients involved | No | No | Yes (de-identified) |
+| Access requirements | None | None | Credentialing / DUA |
+| Focus | Biosignals + vitals API, seeded | Longitudinal EHR records | Real clinical records |
+| Self-hosted REST API | Yes | Mostly a generator/CLI | No |
 
 ## Quickstart
 ```bash
@@ -58,8 +87,11 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 ## Standards & compliance
 Synthetic by construction: no real patient data is used or required. The project aims to support **HIPAA**, **HITRUST**, **HL7 v2** and **FHIR R4** testing workflows. It is **not** itself certified by any body; certification applies to organizations and systems, not to a data generator. Reference values are approximations for simulation and **must not be used for clinical decisions**.
 
+## More
+[FAQ](docs/FAQ.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Compliance notes](docs/compliance.md) · [Security](SECURITY.md)
+
 ## Contributing
-Contributions are welcome — especially clinicians reviewing reference ranges, and new condition profiles (see `engine/conditions.js`), signal generators and FHIR/HL7 mappers. Open an issue or PR; add tests under `test/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome — especially clinicians reviewing reference ranges, and new condition profiles (see `engine/conditions.js`), signal generators and FHIR/HL7 mappers. Open an issue or PR; add tests under `test/`.
 
 ## Project layout
 - `engine/` — pure, seeded generation logic (`rng`, `reference`, `conditions`, `patient`)
@@ -75,10 +107,11 @@ Contributions are welcome — especially clinicians reviewing reference ranges, 
 Please reference if you use BioData Simulator:
 
 ```
-@software{Michel_BiodataSimulator_2022},
+@software{Michel_BiodataSimulator_2022,
 author = {Michel, Eric},
 month = {02},
 title = {{BiodataSimulator}},
 url = {https://github.com/mobeloper/biodata_simulator_api},
 year = {2022}
+}
 ```
