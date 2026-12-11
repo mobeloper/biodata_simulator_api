@@ -52,7 +52,7 @@ More conditions, labs, medications, signals and clinically-reviewed reference da
 | [#4](https://github.com/mobeloper/biodata_simulator_api/issues/4) | Add chronic kidney disease (CKD) profile  | conditions | intermediate | open |
 | [#5](https://github.com/mobeloper/biodata_simulator_api/issues/5) | Add anemia profile and hemoglobin lab  | conditions | intermediate | open |
 | [#6](https://github.com/mobeloper/biodata_simulator_api/issues/6) | Clinician review: age/sex reference ranges 🩺 | docs | beginner | open |
-| [#7](https://github.com/mobeloper/biodata_simulator_api/issues/7) | Add lipid panel labs (LDL, HDL, triglycerides) 🌱 | engine | beginner | 🔧 PR #19, #18 |
+| [#7](https://github.com/mobeloper/biodata_simulator_api/issues/7) | Add lipid panel labs (LDL, HDL, triglycerides) 🌱 | engine | beginner | 🔧 PR #18 |
 | [#37](https://github.com/mobeloper/biodata_simulator_api/issues/37) | Engine: move reference ranges into data files with a citation for every value 🩺 | engine | intermediate | open |
 | [#38](https://github.com/mobeloper/biodata_simulator_api/issues/38) | Signals: age- and fitness-dependent HRV  | signals | intermediate | open |
 | [#39](https://github.com/mobeloper/biodata_simulator_api/issues/39) | Engine: medications model (drug classes that shift vitals and labs) 🩺 | conditions | advanced | open |
@@ -90,7 +90,7 @@ Security hardening, published images and packages, performance evidence, clinica
 
 | Issue | Title | Area | Difficulty | Status |
 |---|---|---|---|---|
-| [#14](https://github.com/mobeloper/biodata_simulator_api/issues/14) | Add Dockerfile and docker-compose 🌱 | infra | beginner | 🔧 PR #16 |
+| [#14](https://github.com/mobeloper/biodata_simulator_api/issues/14) | Add Dockerfile and docker-compose 🌱 | infra | beginner | open |
 | [#62](https://github.com/mobeloper/biodata_simulator_api/issues/62) | Security: optional API-key authentication, rate limiting, helmet and request-size limits for self-hosting  | api | intermediate | open |
 | [#63](https://github.com/mobeloper/biodata_simulator_api/issues/63) | Security: Dependabot, CodeQL and an SBOM 🌱 | security | beginner | open |
 | [#64](https://github.com/mobeloper/biodata_simulator_api/issues/64) | Distribution: publish a multi-arch Docker image to GHCR (and an npm package) on release  | infra | intermediate | open |
@@ -119,6 +119,6 @@ _Last synced from GitHub: 2026-12-11. Regenerate with `npm run sync:roadmap`._
 
 ## How to take part
 1. Pick an issue: start with 🌱 *good first issue* (beginner), or any *help wanted* issue that matches your skills. 🩺 *clinical-review* issues need a clinician or biomedical engineer.
-2. Comment on the issue to claim it, then follow [CONTRIBUTING.md](CONTRIBUTING.md). Large items (🧩 epics, `difficulty: advanced`) start with a short design discussion in the issue.
+2. Comment on the issue to claim it, then follow [CONTRIBUTING.md](CONTRIBUTING.md) (with Claude Code, the recommended path is the [better-oss](https://github.com/mobeloper/better-oss) plugin: `/better-oss:issue-select <issue URL>`). Large items (🧩 epics, `difficulty: advanced`) start with a short design discussion in the issue.
 3. Found a gap that is not listed? Open an issue; good ideas get a milestone.
 4. Maintainers: after changing issues or milestones, run `npm run sync:roadmap` and commit the result (`node scripts/sync-roadmap.js --check` verifies it is current).

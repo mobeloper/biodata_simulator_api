@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Contributing: rules for contributing with the better-oss Claude Code plugin (install, graded claim/plan/PR steps, ship-gate manifest in `docs/better-oss/ship-manifest.md`) and explicit pull request rules in CONTRIBUTING.md and the README
 - CI: the informational FHIR terminology step now raises a warning annotation and job-summary note when it fails (it is `continue-on-error`, which previously hid failures behind a green check). First terminology result: wrong display names for 10 ICD-10-CM codes and 2 SNOMED codes (#27)
 - Validation status (run on `main`): official FHIR Validator 0 errors on 27 resources/bundles; HAPI accepts 47/47 HL7 messages; 6/6 negative controls rejected
 - Fix (found by the official FHIR validator): SpO2 Observations now carry LOINC 2708-6 (required by the `oxygensat` profile); signal Observation ids are namespaced `-sig-<name>` so `signals=bp|spo2` no longer collides with the vitals (bdl-7); validation samples no longer use `example.org`. Closes #22, #23, #24

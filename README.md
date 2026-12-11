@@ -255,6 +255,15 @@ Synthetic by construction: no real patient data is used or required. The project
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome — especially clinicians reviewing reference ranges, and new condition profiles (see `engine/conditions.js`), signal generators and FHIR/HL7 mappers. Open an issue or PR; add tests under `test/`.
 
+### Contribute with better-oss
+The recommended way to contribute with Claude Code is the [better-oss](https://github.com/mobeloper/better-oss) plugin: it grades your issue choice, claim, plan and PR against written rubrics, and runs this repository's checks before your PR opens (you still post everything yourself). It needs Claude Code, Python 3.9+, `git` and `gh` (logged in), and is pre-1.0 (tested on macOS).
+```bash
+npx better-oss-cli init                      # or, in Claude Code: /plugin install better-oss --marketplace mobeloper/better-oss
+git clone https://github.com/mobeloper/biodata_simulator_api && cd biodata_simulator_api && npm ci
+cp docs/better-oss/ship-manifest.md ship-manifest.md && echo ship-manifest.md >> .git/info/exclude
+```
+Then, in Claude Code: `/better-oss:issue-select <issue URL>` → claim (`/better-oss:repro-check`, or `/better-oss:plan-check` for epics) → open the PR from Claude Code (the ship-gate runs `npm test`, the OpenAPI check and `npm audit`, then `/better-oss:pr-precheck`) → `/better-oss:monitor`. The full rules, including the pull request rules every PR must follow, are in [CONTRIBUTING.md](CONTRIBUTING.md#contributing-with-better-oss-recommended).
+
 ## Legacy and auxiliary code
 The main layout is in [Architecture](#architecture). Not shown there: `healthdata/` and `utils/` (the original static fixtures and random-number helpers behind `/health/mock/v1`, superseded by `engine/`) and `functions/` (a standalone Firebase Cloud Function acting as a Metriport webhook receiver).
 
