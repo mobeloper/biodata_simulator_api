@@ -11,10 +11,15 @@ import biometrics from "../healthdata/biometrics.js";
 
 
 import { Metriport } from "@metriport/api";
-const metriportClient = new Metriport(
-    "REMOVED-METRIPORT-KEY", 
-    "https://api.sandbox.metriport.com"
-);
+// Optional Metriport proxy: only enabled when a real METRIPORT_API_KEY is set (see .env.sample)
+const hasMetriportKey = process.env.METRIPORT_API_KEY
+    && process.env.METRIPORT_API_KEY !== "your-metriport-api-key-here";
+const metriportClient = hasMetriportKey
+    ? new Metriport(
+        process.env.METRIPORT_API_KEY,
+        process.env.METRIPORT_API_URL || "https://api.sandbox.metriport.com"
+    )
+    : null;
 
 
 //const ranges=require('../constants');
@@ -74,6 +79,9 @@ export async function getActivity(req, res){
         // const metriportUserId = await metriportClient.getMetriportUserId(appUserId);
         
 
+        if (!metriportClient) {
+            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+        }
         const metriportUserId = req.query.uid;
         console.log("checking for activity data from user: ",metriportUserId);
 
@@ -125,7 +133,9 @@ export async function getSleep(req, res){
         // //const metriportUserId = "3fe738a7-1f65-480c-9fd6-b9ef5dabef04";
         // const metriportUserId = await metriportClient.getMetriportUserId(appUserId);
 
-        
+        if (!metriportClient) {
+            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+        }
         const metriportUserId = req.query.uid;
 
         console.log(metriportUserId);
@@ -211,6 +221,9 @@ export async function receiveHealthDataFromMetriport(req, res){
 
 export async function authLogin(req,res){
     try{
+        if (!metriportClient) {
+            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+        }
         const appUserId = req.query.uid;
         const metriportUserId = await metriportClient.getMetriportUserId(appUserId);
         const response = await metriportClient.getConnectToken(metriportUserId);
@@ -238,6 +251,9 @@ export async function authLogin(req,res){
 
 export async function authUserInfo(req,res){
     try{
+        if (!metriportClient) {
+            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+        }
         const metriportUserId = req.query.uid;
 
         console.log(metriportUserId);
@@ -277,3 +293,18 @@ export async function authUserInfo(req,res){
 let healthAPI = {allDummy,getActivity,getSleep,receiveHealthDataFromMetriport,authLogin,authUserInfo}
 
 export default healthAPI => {healthAPI};
+
+// GET /v1/patients?seed=&age=&sex=&condition=&severity=
+import { generatePatient } from "../engine/patient.js";
+export function getPatient(req, res) {
+    try {
+        const { seed, age, sex, condition, severity } = req.query;
+        res.status(200).json(generatePatient({
+            seed: seed ?? Date.now(),
+            age: age !== undefined ? Number(age) : undefined,
+            sex, condition, severity,
+        }));
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+}

@@ -18,7 +18,7 @@ const app = express();
 //global.__basedir = __dirname;
 
 var corsOptions = {
-origin: "http://localhost:4200"
+origin: (process.env.CORS_ORIGINS || "http://localhost:4200").split(",")
 };
 
 //app.use(helmet()); // needs to come before any route declaration, including cors()

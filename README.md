@@ -1,26 +1,71 @@
-# Biodata API Simulator
-Open REST API server to generate emulated bio signals and healthcare data based on random data constrained by realistic health parameters obtained from different devices.
+# Biodata Simulator API — open-source synthetic healthcare data generator
 
-## Accepting code contributions!! 😊✅
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+![Status](https://img.shields.io/badge/status-early%20development-orange)
+![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
+**Self-hosted REST API that generates realistic, reproducible, synthetic patients and biosignals — for any age, either sex, healthy or sick — with no real humans and no PHI.**
 
-### Project Tree
-Here are the main files in the project:
+Use it to train and test healthcare AI models, AI agents and workflows; to test and validate apps, medical devices and EHR integrations; and to speed up compliance and time-to-market.
 
-server/
-db
-conn.js
-routes
-record.js
-server.js
-config.env
+> **Status:** early development. The realistic engine (vitals by age/sex/condition) is working; time-series biosignals, FHIR R4 and HL7 v2 output are on the roadmap below.
 
-app/listings/
+## Why synthetic data?
+- **No PHI, no consent, no data-sharing agreements** — every record is generated from parametric clinical models and flagged `synthetic: true`.
+- **Reproducible** — pass a `seed`; the same seed and parameters always return identical output.
+- **Clinically grounded** — age/sex-specific reference ranges plus condition profiles (not uniform random numbers).
+- **Self-hostable** — run it on your own infrastructure, air-gapped if needed.
 
-public/
-src/
+## Quickstart
+```bash
+git clone https://github.com/mobeloper/biodata_simulator_api.git
+cd biodata_simulator_api
+npm install
+cp .env.sample .env
+npm start            # http://localhost:8080
+npm test
+```
 
-App.js
-App.css
-index.js
+```bash
+curl "http://localhost:8080/v1/patients?seed=1&age=60&sex=female&condition=type2_diabetes&severity=moderate"
+```
+```json
+{
+  "id": "synthetic-632733531",
+  "synthetic": true,
+  "demographics": { "age": 60, "sex": "female" },
+  "conditions": [{ "code": "type2_diabetes", "icd10": "E11.9", "snomed": "44054006", "severity": "moderate" }],
+  "vitals": {
+    "heartRate": { "value": 78.8, "unit": "bpm", "loinc": "8867-4" },
+    "systolic":  { "value": 141.1, "unit": "mmHg", "loinc": "8480-6" },
+    "hba1c":     { "value": 7.5, "unit": "%", "loinc": "4548-4" }
+  }
+}
+```
+Query parameters: `seed`, `age` (0–120), `sex` (`female|male`), `condition`, `severity` (`mild|moderate|severe`). Conditions today: healthy, hypertension, type1/type2 diabetes, COPD, asthma, heart failure, fever, sepsis.
 
+Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes enabled by `METRIPORT_API_KEY`) remain available.
+
+## Roadmap
+- [x] Seeded deterministic engine, age/sex reference ranges, condition profiles (`engine/`)
+- [ ] More conditions, labs, medications, longitudinal timelines
+- [ ] Time-series signals: HR/HRV, ECG, PPG, SpO2, respiration, CGM glucose, accelerometer — with noise and artifact injection
+- [ ] **FHIR R4** output (Patient, Observation, Condition, Bundle, `$export`)
+- [ ] **HL7 v2** (ADT, ORU) incl. MLLP
+- [ ] Cohort generation (N patients, NDJSON/CSV/Parquet), streaming, fault injection
+- [ ] OpenAPI docs, Docker image, CI, MCP server for AI agents
+
+## Standards & compliance
+Synthetic by construction: no real patient data is used or required. The project aims to support **HIPAA**, **HITRUST**, **HL7 v2** and **FHIR R4** testing workflows. It is **not** itself certified by any body; certification applies to organizations and systems, not to a data generator. Reference values are approximations for simulation and **must not be used for clinical decisions**.
+
+## Contributing
+Contributions are welcome — especially clinicians reviewing reference ranges, and new condition profiles (see `engine/conditions.js`), signal generators and FHIR/HL7 mappers. Open an issue or PR; add tests under `test/`.
+
+## Project layout
+- `engine/` — pure, seeded generation logic (`rng`, `reference`, `conditions`, `patient`)
+- `controllers/`, `routes/`, `server.js` — Express API
+- `healthdata/` — legacy static fixtures
+- `functions/` — Firebase webhook function (Metriport)
+
+## License
+[GNU AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users.

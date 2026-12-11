@@ -5,7 +5,7 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "test": "server testing",
+    "test": "node --test test/*.test.js",
     "start": "nodemon server.js"
   },
   "repository": {
@@ -19,7 +19,7 @@
     "simulator"
   ],
   "author": "Eric Michel",
-  "license": "GPL-3.0-or-later",
+  "license": "AGPL-3.0-or-later",
   "bugs": {
     "url": "https://github.com/mobeloper/biodata_simulator_api/issues"
   },

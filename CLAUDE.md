@@ -1,0 +1,26 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+- `npm start` — runs `nodemon server.js` (ES modules, `"type": "module"`); listens on `PORT` from `.env`, default 8080.
+- `npm test` — node:test suite in `test/*.test.js` (single file: `node --test test/engine.test.js`). No linter or build step.
+- Firebase function (in `functions/`, separate package, Node 16, CommonJS): `npm run serve` (emulator), `npm run deploy`.
+
+## Architecture
+
+Express API that returns simulated health/biosignal data (shaped like Metriport's API responses).
+
+- `server.js` — app setup (JSON/urlencoded, CORS restricted to `http://localhost:4200`), mounts routes, default `/` route. Much commented-out legacy code (MongoDB, CommonJS) is dead; ignore it.
+- `routes/api.routes.js` — exports a function `app => ...` that registers routes on an `express-promise-router` and mounts at root (no `/api` prefix). Endpoints are versioned in the path: `/auth/login/v1`, `/auth/userInfo/v1`, `/health/mock/v1`, `/health/activity/v1`, `/health/sleep/v1`, and `POST /health/metriport/v1` (webhook receiver).
+- `controllers/health.controller.js` — handlers. Builds responses from static fixtures in `healthdata/*.js` (user, body, activity, nutrition, sleep, biometrics) combined with random values from `utils/generate.js` (`generate(min, max)` inclusive integer) bounded by realistic ranges in `utils/constants.js`. Also instantiates a Metriport sandbox client.
+- `engine/` — pure seeded generation (`rng.js` mulberry32, `reference.js` age/sex norms, `conditions.js` shift profiles, `patient.js`); exposed at `GET /v1/patients`. New realistic generators go here; `healthdata/` and `utils/` are legacy.
+- `functions/index.js` — standalone Firebase Cloud Function (`metriport`, region us-west2) acting as a Metriport webhook endpoint (answers `ping` with `pong`). Independent of the Express app.
+
+To add a data endpoint: add fixture/ranges in `healthdata/` / `utils/constants.js`, a handler in the controller, and a route in `api.routes.js`.
+
+## Notes
+
+- The README's "Project Tree" is stale and doesn't match the actual layout.
+- The controller Metriport proxy routes are disabled (503) unless `METRIPORT_API_KEY` is set (see `.env.sample`).
