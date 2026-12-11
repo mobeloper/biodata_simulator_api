@@ -69,3 +69,16 @@ Contributions are welcome — especially clinicians reviewing reference ranges, 
 
 ## License
 [GNU AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users.
+
+## 📖 Citation
+
+Please reference if you use BioData Simulator:
+
+```
+@software{Michel_BiodataSimulator_2022},
+author = {Michel, Eric},
+month = {02},
+title = {{BiodataSimulator}},
+url = {https://github.com/mobeloper/biodata_simulator_api},
+year = {2022}
+```
