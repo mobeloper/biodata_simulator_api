@@ -108,3 +108,60 @@ test("cohort CGM export uses each patient's own diabetes condition", () => {
   const h = sd(all(signalsTable("cgm", { seed: 1, n: 5, days: 3 })));
   assert.ok(t1 > h * 2, `${t1} vs ${h}`);
 });
+
+import { narrative, textRecord, chatRecord } from "../formatters/export/llm.js";
+import { jsonLines } from "../formatters/export/writers.js";
+import { exportInfo } from "../controllers/export.controller.js";
+
+const lines = (call_) => call_.chunks.join("").trim().split("\n").map(JSON.parse);
+
+test("JSONL: content type, extension, same rows as NDJSON, one valid JSON per line", async () => {
+  const j = await call(exportPatients, { n: 4, seed: 3, format: "jsonl" });
+  assert.match(j.headers["Content-Type"], /application\/jsonl/); assert.match(j.headers["Content-Disposition"], /patients\.jsonl/);
+  const nd = await call(exportPatients, { n: 4, seed: 3, format: "ndjson" });
+  assert.deepEqual(lines(j), lines(nd));
+  const sig = await call(exportSignals, { _p: { name: "ecg" }, n: 1, durationSec: 1, fs: 50, format: "jsonl" });
+  assert.equal(lines(sig).length, 50);
+});
+
+test("JSONL style=text: narrative mentions age, sex, condition, vitals and that it is synthetic; metadata is the row", async () => {
+  const r = lines(await call(exportPatients, { n: 3, seed: 1, format: "jsonl", style: "text", mix: "type2_diabetes:1", ageMin: 60, ageMax: 60 }));
+  assert.equal(r.length, 3);
+  for (const x of r) {
+    assert.ok(x.text.includes("60-year-old") && x.text.includes("Type 2 diabetes mellitus") && x.text.includes("E11.9") && /synthetic/i.test(x.text), x.text);
+    assert.ok(x.text.includes(`${x.metadata.systolic_mmhg}/${x.metadata.diastolic_mmhg} mmHg`));
+    assert.equal(x.id, x.metadata.patient_id);
+  }
+  assert.ok(narrative({ patient_id: "p", age: 5, sex: "male", condition: "healthy", condition_icd10: null, severity: null, heart_rate_bpm: 100, respiratory_rate_per_min: 22, systolic_mmhg: 100, diastolic_mmhg: 60, spo2_pct: 98, temperature_c: 36.8, fasting_glucose_mgdl: 85, hba1c_pct: 5.1, rhythm: null, apnea_index: null }).includes("no known chronic condition"));
+});
+
+test("JSONL style=chat: system/user/assistant, assistant answer is the ground truth and parseable JSON; label not leaked in prompt", async () => {
+  const r = lines(await call(exportPatients, { n: 40, seed: 2, format: "jsonl", style: "chat", mix: "hypertension:0.5,copd:0.3" }));
+  const plain = lines(await call(exportPatients, { n: 40, seed: 2, format: "jsonl", mix: "hypertension:0.5,copd:0.3" }));
+  r.forEach((x, i) => {
+    assert.deepEqual(x.messages.map((m) => m.role), ["system", "user", "assistant"]);
+    const ans = JSON.parse(x.messages[2].content);
+    assert.equal(ans.condition, plain[i].condition);
+    assert.equal(ans.icd10, plain[i].condition_icd10);
+    assert.ok(!x.messages[1].content.includes(plain[i].patient_id));
+    assert.ok(x.messages[1].content.includes("Choose the most likely condition"));
+    assert.equal(x.metadata.synthetic, true);
+  });
+  assert.ok(new Set(r.map((x) => JSON.parse(x.messages[2].content).condition)).size >= 3);
+});
+
+test("JSONL styles: validated (jsonl only, patients only, known style)", async () => {
+  assert.equal((await call(exportPatients, { n: 2, style: "text" })).code, 400); // csv + style
+  assert.equal((await call(exportPatients, { n: 2, format: "ndjson", style: "chat" })).code, 400);
+  assert.equal((await call(exportPatients, { n: 2, format: "jsonl", style: "poem" })).code, 400);
+  const s = await call(exportSignals, { _p: { name: "ecg" }, n: 1, format: "jsonl", style: "chat" });
+  assert.equal(s.code, 400); assert.match(s.json.message, /only available for \/v1\/export\/patients/);
+});
+
+test("export info exposes column schemas for agents/tools", () => {
+  let out; exportInfo({}, { json(b) { out = b; } });
+  assert.ok(out.formats.includes("jsonl")); assert.deepEqual(Object.keys(out.styles), ["records", "text", "chat"]);
+  assert.ok(out.schemas.patients.some((c) => c.name === "heart_rate_bpm" && c.type === "double"));
+  assert.ok(out.schemas.signals.ecg.some((c) => c.name === "r_peak"));
+  assert.equal(jsonLines([]), "");
+});

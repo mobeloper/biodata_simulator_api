@@ -32,7 +32,7 @@ export function patientRow(p) {
 
 export function patientsTable(q) {
   const params = cohortParams(q);
-  return { name: "patients", columns: PATIENT_COLUMNS, chunks: (function* () { for (const p of cohortPatients(params)) yield [patientRow(p)]; })() };
+  return { name: "patients", kind: "patients", columns: PATIENT_COLUMNS, chunks: (function* () { for (const p of cohortPatients(params)) yield [patientRow(p)]; })() };
 }
 
 // ---- signals: tidy long-format rows with ground-truth label columns --------------------------
@@ -87,3 +87,5 @@ export function signalsTable(name, q) {
   })();
   return { name: `signals-${name}`, columns: spec.columns, chunks, n: params.n };
 }
+
+export const EXPORT_SCHEMAS = { patients: PATIENT_COLUMNS, signals: Object.fromEntries(Object.entries(SPEC).map(([k, v]) => [k, v.columns])) };

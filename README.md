@@ -172,8 +172,23 @@ curl -o patients.parquet "http://localhost:8080/v1/export/patients?n=10000&seed=
 curl -o ecg.csv "http://localhost:8080/v1/export/signals/ecg?n=100&durationSec=10&fs=250&mix=afib:0.5&format=csv"
 curl "http://localhost:8080/v1/export"   # formats, signals, parameters, row limits
 ```
-- **Formats:** `csv` (RFC 4180, CRLF, empty cell = missing), `ndjson` (one object per line, `null` = missing), `parquet` (typed columns, nulls preserved). CSV and NDJSON stream; Parquet is built in memory.
+- **Formats:** `csv` (RFC 4180, CRLF, empty cell = missing), `ndjson` and `jsonl` (one object per line, `null` = missing; `jsonl` adds the LLM styles below), `parquet` (typed columns, nulls preserved). CSV and NDJSON stream; Parquet is built in memory.
 - **Cohort parameters:** `n` (1–50,000), `seed`, `ageMin`, `ageMax`, `femalePct`, `mix=condition:fraction,...` (rest are healthy), `severity` (otherwise a mild/moderate/severe mix). Patient `i` uses seed `<seed>-<i>`, so a larger `n` extends a smaller cohort. Each patient's condition drives their signals (AFib rhythm, apnea, CGM profile).
 - **Signals:** `/v1/export/signals/{ecg,ecg12,ppg,bp,resp,spo2,cgm,accel,eeg,hrv,steps}` plus the usual signal parameters. Rows are one per sample with label columns for supervised learning: `r_peak` and `beat_type` (ECG), `systolic_peak` (PPG/BP), `breath_start` and `apnea` (respiration/SpO2), `meal_carbs_g` (CGM), `step` (accelerometer), `event` (EEG). 12-lead ECG has a `lead` column.
 - **Limits:** about 5 million rows for CSV/NDJSON and 2 million for Parquet per request; larger requests get a 400 asking you to reduce `n`, `durationSec` or `fs`. Every response carries `X-Synthetic-Data: true`.
 - **Verified:** Parquet output was read back with `pyarrow` as well as with the JS reader used in the tests.
+
+### JSONL for LLMs and AI agents
+`format=jsonl` writes the same rows as NDJSON (`application/jsonl`, `.jsonl`) and, for patients, adds a `style`:
+```bash
+# natural-language narratives for retrieval / embeddings / pretraining: {"id","text","metadata"}
+curl "http://localhost:8080/v1/export/patients?n=1000&format=jsonl&style=text&mix=type2_diabetes:0.3"
+# chat-format supervised examples (system/user/assistant) with the ground-truth condition as the answer
+curl "http://localhost:8080/v1/export/patients?n=1000&format=jsonl&style=chat&mix=hypertension:0.3,copd:0.2"
+# column schemas and options for tool discovery
+curl "http://localhost:8080/v1/export"
+```
+- `style=records` (default) is one JSON object per row; `text` and `chat` are only available for `/v1/export/patients` with `format=jsonl` (signals are numeric time series, so they stay `records`).
+- `chat` lines are OpenAI-style `{"messages":[...]}` records you can use to evaluate or fine-tune a model or agent on a classification task. The system prompt states the patients are synthetic. Note that findings such as the cardiac rhythm and the apnea index are included in the prompt, so `afib` and `sleep_apnea` are easy cases by construction.
+- Intended for testing and evaluating models and agent workflows on synthetic data. It is not a clinical decision tool and the condition profiles are simplified.
+- `GET /v1/export` returns every table's column names and types, so an agent can discover the data without reading the docs.

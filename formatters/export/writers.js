@@ -3,6 +3,7 @@ import { parquetWriteBuffer } from "hyparquet-writer";
 export const FORMATS = {
   csv: { type: "text/csv; charset=utf-8", ext: "csv" },
   ndjson: { type: "application/x-ndjson; charset=utf-8", ext: "ndjson" },
+  jsonl: { type: "application/jsonl; charset=utf-8", ext: "jsonl" }, // same lines as ndjson, plus optional LLM styles (see llm.js)
   parquet: { type: "application/vnd.apache.parquet", ext: "parquet" },
 };
 
@@ -33,3 +34,6 @@ export function parquetBuffer(columns, chunkIter, firstChunk) {
   const ab = parquetWriteBuffer({ columnData: columns.map((c, i) => ({ name: c.name, data: data[i], type: PARQUET_TYPE[c.type], nullable: true })) });
   return Buffer.from(ab);
 }
+
+/** One JSON value per line from arbitrary records (used for the LLM styles). */
+export const jsonLines = (records) => records.map((r) => JSON.stringify(r)).join("\n") + (records.length ? "\n" : "");
