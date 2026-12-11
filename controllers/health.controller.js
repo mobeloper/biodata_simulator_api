@@ -310,61 +310,24 @@ export function getPatient(req, res) {
 }
 
 // Signals: GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg}
-// Common params: seed, durationSec, fs. ECG/PPG/HRV: hr, rhythm (sinus|bradycardia|tachycardia|afib|vtach|pvc|pac), noise, ectopicRate.
-// ECG/PPG/HRV share beat times; resp/spo2 share apnea events. If age/sex/condition are given, hr/rhythm/rr/apneaIndex/
-// baseline SpO2/condition-based CGM profile come from the generated patient unless overridden explicitly.
-import { generateEcg } from "../engine/signals/ecg.js";
-import { generateEcg12 } from "../engine/signals/ecg12.js";
-import { generatePpg } from "../engine/signals/ppg.js";
-import { generateHrv } from "../engine/signals/hrv.js";
-import { generateCgm } from "../engine/signals/cgm.js";
-import { generateResp } from "../engine/signals/resp.js";
-import { generateSpo2 } from "../engine/signals/spo2.js";
-import { generateAccel } from "../engine/signals/accel.js";
-import { generateSteps } from "../engine/signals/steps.js";
-import { generateEeg } from "../engine/signals/eeg.js";
-import { generateBp } from "../engine/signals/bp.js";
+// All logic lives in engine/signals/registry.js (shared with the FHIR formatter).
+import { runSignal } from "../engine/signals/registry.js";
 
-const num = (v) => (v !== undefined ? Number(v) : undefined);
-const clean = (o) => { Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]); return o; };
-const RATE_RHYTHMS = ["bradycardia", "tachycardia", "vtach", "afib"];
-
-const signalHandler = (generator, kind) => (req, res) => {
+const signalHandler = (name) => (req, res) => {
     try {
-        const q = req.query;
-        const seed = q.seed ?? Date.now();
-        let patient;
-        if (q.age || q.sex || q.condition) {
-            patient = generatePatient({ seed, age: num(q.age), sex: q.sex, condition: q.condition, severity: q.severity });
-        }
-        const rhythm = q.rhythm ?? patient?.traits.rhythm;
-        const hr = num(q.hr) ?? (patient && !RATE_RHYTHMS.includes(q.rhythm) ? patient.vitals.heartRate.value : undefined);
-        const common = { seed, fs: num(q.fs), durationSec: num(q.durationSec), noise: num(q.noise) };
-        let opts;
-        if (kind === "beats") opts = { ...common, hr, rhythm, ectopicRate: num(q.ectopicRate), lead: q.lead };
-        else if (kind === "resp") opts = { ...common, rr: num(q.rr) ?? patient?.vitals.respiratoryRate.value, apneaIndex: num(q.apneaIndex) ?? patient?.traits.apneaIndex };
-        else if (kind === "spo2") opts = { ...common, baseline: num(q.baseline) ?? (patient && Math.min(100, patient.vitals.spo2.value)), rr: num(q.rr), apneaIndex: num(q.apneaIndex) ?? patient?.traits.apneaIndex, dropoutRate: num(q.dropoutRate) };
-        else if (kind === "bp") opts = { ...common, hr, rhythm, ectopicRate: num(q.ectopicRate), sbp: num(q.sbp) ?? patient?.vitals.systolic.value, dbp: num(q.dbp) ?? patient?.vitals.diastolic.value };
-        else if (kind === "accel") opts = { ...common, activity: q.activity, age: num(q.age) };
-        else if (kind === "steps") opts = { seed, days: num(q.days), age: num(q.age), activityLevel: q.activityLevel };
-        else if (kind === "eeg") opts = { ...common, state: q.state, age: num(q.age) };
-        else if (kind === "cgm") {
-            const cond = q.cgmCondition ?? (["healthy", "prediabetes", "type1_diabetes", "type2_diabetes"].includes(q.condition) ? q.condition : undefined);
-            opts = { seed, condition: cond, days: num(q.days), intervalMin: num(q.intervalMin), noise: num(q.noise), dropoutRate: num(q.dropoutRate), fastingMgdl: num(q.fastingMgdl) };
-        }
-        res.status(200).json(generator(clean(opts)));
+        res.status(200).json(runSignal(name, req.query).result);
     } catch (error) {
         res.status(400).json({ message: error.message });
     }
 };
-export const getEcg = signalHandler(generateEcg, "beats");
-export const getEcg12 = signalHandler(generateEcg12, "beats");
-export const getPpg = signalHandler(generatePpg, "beats");
-export const getHrv = signalHandler(generateHrv, "beats");
-export const getCgm = signalHandler(generateCgm, "cgm");
-export const getResp = signalHandler(generateResp, "resp");
-export const getSpo2 = signalHandler(generateSpo2, "spo2");
-export const getBp = signalHandler(generateBp, "bp");
-export const getAccel = signalHandler(generateAccel, "accel");
-export const getSteps = signalHandler(generateSteps, "steps");
-export const getEeg = signalHandler(generateEeg, "eeg");
+export const getEcg = signalHandler("ecg");
+export const getEcg12 = signalHandler("ecg12");
+export const getPpg = signalHandler("ppg");
+export const getHrv = signalHandler("hrv");
+export const getCgm = signalHandler("cgm");
+export const getResp = signalHandler("resp");
+export const getSpo2 = signalHandler("spo2");
+export const getBp = signalHandler("bp");
+export const getAccel = signalHandler("accel");
+export const getSteps = signalHandler("steps");
+export const getEeg = signalHandler("eeg");

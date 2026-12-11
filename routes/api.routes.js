@@ -1,11 +1,17 @@
 import Router from "express-promise-router";
 
+import { metadata, generate, searchPatients, operationDefinition } from "../controllers/fhir.controller.js";
 import {allDummy, authLogin, getActivity, getSleep, receiveHealthDataFromMetriport, authUserInfo, getPatient, getEcg, getEcg12, getPpg, getHrv, getCgm, getResp, getSpo2, getBp, getAccel, getSteps, getEeg} from "../controllers/health.controller.js"
 
 const router = Router();
 
 export default app => {
 
+    router.get("/fhir/metadata",metadata);
+    router.get("/fhir/OperationDefinition/generate",operationDefinition);
+    router.get("/fhir/\\$generate",generate);
+    router.post("/fhir/\\$generate",generate);
+    router.get("/fhir/Patient",searchPatients);
     router.get("/v1/patients",getPatient);
     router.get("/v1/signals/ecg",getEcg);
     router.get("/v1/signals/ppg",getPpg);

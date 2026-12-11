@@ -35,7 +35,8 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Arterial blood-pressure waveform (shares beats with ECG/PPG; PVC/AFib effects) | ✅ |
 | Accelerometer (walk/run/rest, step labels) and daily step counts | ✅ |
 | EEG band activity (eyes open/closed, drowsy, N1-N3, REM, 3 Hz spike-wave) with band-power metrics | ✅ |
-| FHIR R4 / HL7 v2 / CSV / Parquet output | planned |
+| FHIR R4 output: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ✅ |
+| HL7 v2 / CSV / Parquet output | planned |
 | Cohorts, streaming, fault injection | planned |
 
 ## Architecture
@@ -94,7 +95,8 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [x] CGM glucose, 12-lead ECG, respiration, SpO2; AFib and sleep-apnea condition profiles drive rhythm and apnea
 - [x] BP waveform, accelerometer/steps, EEG bands
 - [ ] Multi-channel EEG, gyroscope/GPS, temperature, conditions that change ECG morphology (ST changes, blocks)
-- [ ] **FHIR R4** output (Patient, Observation, Condition, Bundle, `$export`)
+- [x] **FHIR R4** output (`/fhir/$generate`, `/fhir/Patient`, `/fhir/metadata`, NDJSON)
+- [ ] FHIR: Encounter, MedicationStatement, DiagnosticReport, Device, bulk `$export`, official HL7 validator in CI
 - [ ] **HL7 v2** (ADT, ORU) incl. MLLP
 - [ ] Cohort generation (N patients, NDJSON/CSV/Parquet), streaming, fault injection
 - [ ] OpenAPI docs, Docker image, CI, MCP server for AI agents
@@ -130,3 +132,17 @@ url = {https://github.com/mobeloper/biodata_simulator_api},
 year = {2022}
 }
 ```
+
+## FHIR R4
+```bash
+# One synthetic patient as a FHIR collection Bundle, with an ECG and 1 day of CGM
+curl "http://localhost:8080/fhir/\$generate?seed=1&age=60&sex=female&condition=type2_diabetes&signals=ecg,cgm"
+# Cohort of 10 patients (searchset Bundle) / NDJSON stream / capability statement
+curl "http://localhost:8080/fhir/Patient?_count=10&sex=male&condition=hypertension"
+curl "http://localhost:8080/fhir/\$generate?seed=1&_format=ndjson"
+curl "http://localhost:8080/fhir/metadata"
+```
+- `/fhir/$generate` accepts GET query or POST JSON body: `seed`, `age`, `sex`, `condition`, `severity`, `date` (anchor timestamp, default `2026-01-01T00:00:00Z`), `signals` (comma list of `ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg`), plus the signal parameters (`durationSec`, `fs`, `rhythm`, `days`, ...).
+- Every resource carries `meta.security` = `HTEST` (test health data) and a `synthetic` tag. Patient names are placeholders.
+- Vitals and labs use LOINC and UCUM (BP as the 85354-9 panel); Conditions carry SNOMED CT and ICD-10-CM; waveforms and CGM are `valueSampledData` (period in ms, missing readings as `E`). Waveform/signal observation codes use a project-local code system because no standard code was verified for them. Steps use LOINC 55423-8.
+- Status: structure is covered by unit tests (ids, references, SampledData shape, tags). It has **not yet been run through the official HL7 FHIR validator**; that is on the roadmap.

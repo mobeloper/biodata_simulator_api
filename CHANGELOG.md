@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Seeded deterministic engine (`engine/`), age/sex reference vitals, condition profiles
+- FHIR R4 output (`/fhir/$generate`, `/fhir/Patient`, `/fhir/metadata`)
 - Signals API: ECG (12-lead, 7 rhythms), PPG, HRV, BP waveform, CGM, respiration, SpO2, accelerometer/steps, EEG; AFib and sleep-apnea profiles
 - `GET /v1/patients`
 - Metriport proxy routes now require `METRIPORT_API_KEY` (see `.env.sample`)
