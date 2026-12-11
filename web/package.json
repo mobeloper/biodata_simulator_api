@@ -9,7 +9,9 @@
     "node": ">=20.9.0"
   },
   "scripts": {
+    "predev": "node -e \"require('fs').copyFileSync('../llms.txt','public/llms.txt')\"",
     "dev": "next dev",
+    "prebuild": "node -e \"require('fs').copyFileSync('../llms.txt','public/llms.txt')\"",
     "build": "next build",
     "start": "npx serve out",
     "lint": "eslint .",
