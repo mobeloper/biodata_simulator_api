@@ -32,6 +32,9 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | PPG waveform and HRV metrics (SDNN, RMSSD, pNN50) from the same beats as the ECG | ✅ |
 | CGM glucose (meals, dawn effect, T1D/T2D/prediabetes, sensor lag/noise/dropout, TIR/GMI metrics) | ✅ |
 | 12-lead ECG, respiration and SpO2 (apnea events shared between both) | ✅ |
+| Arterial blood-pressure waveform (shares beats with ECG/PPG; PVC/AFib effects) | ✅ |
+| Accelerometer (walk/run/rest, step labels) and daily step counts | ✅ |
+| EEG band activity (eyes open/closed, drowsy, N1-N3, REM, 3 Hz spike-wave) with band-power metrics | ✅ |
 | FHIR R4 / HL7 v2 / CSV / Parquet output | planned |
 | Cohorts, streaming, fault injection | planned |
 
@@ -79,7 +82,7 @@ curl "http://localhost:8080/v1/patients?seed=1&age=60&sex=female&condition=type2
 ```
 Query parameters: `seed`, `age` (0–120), `sex` (`female|male`), `condition`, `severity` (`mild|moderate|severe`). Conditions today: healthy, hypertension, type1/type2 diabetes, COPD, asthma, heart failure, fever, sepsis.
 
-Signals: `GET /v1/signals/{ecg,ecg12,ppg,hrv,cgm,resp,spo2}` (CGM: `condition=healthy|prediabetes|type1_diabetes|type2_diabetes`, `days`, `intervalMin`; resp/spo2: `rr`, `apneaIndex`, `baseline`). Pass `age/sex/condition` (e.g. `afib`, `sleep_apnea`) to derive rhythm, apnea and baselines from a generated patient. Rhythm example: `GET /v1/signals/{ecg,ppg,hrv}?seed=1&durationSec=10&rhythm=sinus` (rhythm: `sinus|bradycardia|tachycardia|afib|vtach|pvc|pac`; optional `hr`, `fs`, `noise`, `ectopicRate`). ECG, PPG and HRV with the same seed/hr/rhythm share identical beat times. ECG returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
+Signals: `GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg}` (BP: `sbp`, `dbp`; accel: `activity=rest|walk|run|mixed`; steps: `days`, `activityLevel`; EEG: `state=awake_eyes_open|awake_eyes_closed|drowsy|n1|n2|n3|rem|seizure_3hz`; CGM: `condition=healthy|prediabetes|type1_diabetes|type2_diabetes`, `days`, `intervalMin`; resp/spo2: `rr`, `apneaIndex`, `baseline`). Pass `age/sex/condition` (e.g. `afib`, `sleep_apnea`) to derive rhythm, apnea and baselines from a generated patient. Rhythm example: `GET /v1/signals/{ecg,ppg,hrv}?seed=1&durationSec=10&rhythm=sinus` (rhythm: `sinus|bradycardia|tachycardia|afib|vtach|pvc|pac`; optional `hr`, `fs`, `noise`, `ectopicRate`). ECG, PPG and HRV with the same seed/hr/rhythm share identical beat times. ECG returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
 
 Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes enabled by `METRIPORT_API_KEY`) remain available.
 
@@ -89,7 +92,8 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [x] ECG waveform generator (`GET /v1/signals/ecg`)
 - [x] More rhythms (bradycardia, tachycardia, AFib, VT, PVC, PAC), PPG and HRV from shared beat times
 - [x] CGM glucose, 12-lead ECG, respiration, SpO2; AFib and sleep-apnea condition profiles drive rhythm and apnea
-- [ ] More signals: accelerometer/steps, EEG bands, BP waveform; conditions that change ECG morphology
+- [x] BP waveform, accelerometer/steps, EEG bands
+- [ ] Multi-channel EEG, gyroscope/GPS, temperature, conditions that change ECG morphology (ST changes, blocks)
 - [ ] **FHIR R4** output (Patient, Observation, Condition, Bundle, `$export`)
 - [ ] **HL7 v2** (ADT, ORU) incl. MLLP
 - [ ] Cohort generation (N patients, NDJSON/CSV/Parquet), streaming, fault injection
