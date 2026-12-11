@@ -7,6 +7,7 @@ dotenv.config();
 import express from "express";
 import cors from "cors";
 import mountRoutes from "./routes/api.routes.js";
+import { createMllpListener } from "./formatters/hl7v2/mllp.js";
 
 //const express = require("express");
 //const cors = require("cors");
@@ -73,3 +74,13 @@ app.listen(PORT, async () => {
   //await initDB();
   console.log(`[server]: API server is running on port ${PORT}.`);
 });
+
+// Optional HL7 v2 MLLP listener (acknowledges every message). Enable with MLLP_PORT, e.g. MLLP_PORT=2575.
+if (process.env.MLLP_PORT) {
+  createMllpListener({
+    port: Number(process.env.MLLP_PORT),
+    host: process.env.MLLP_HOST || "127.0.0.1",
+    onMessage: () => console.log("[hl7]: message received, ACK sent"),
+  }).then(() => console.log(`[hl7]: MLLP listener on ${process.env.MLLP_HOST || "127.0.0.1"}:${process.env.MLLP_PORT}`))
+    .catch((e) => console.error("[hl7]: MLLP listener failed:", e.message));
+}

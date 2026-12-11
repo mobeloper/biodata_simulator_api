@@ -1,5 +1,6 @@
 import Router from "express-promise-router";
 
+import { adt, oru } from "../controllers/hl7.controller.js";
 import { metadata, generate, searchPatients, operationDefinition } from "../controllers/fhir.controller.js";
 import {allDummy, authLogin, getActivity, getSleep, receiveHealthDataFromMetriport, authUserInfo, getPatient, getEcg, getEcg12, getPpg, getHrv, getCgm, getResp, getSpo2, getBp, getAccel, getSteps, getEeg} from "../controllers/health.controller.js"
 
@@ -7,6 +8,10 @@ const router = Router();
 
 export default app => {
 
+    router.get("/hl7/adt",adt);
+    router.post("/hl7/adt",adt);
+    router.get("/hl7/oru",oru);
+    router.post("/hl7/oru",oru);
     router.get("/fhir/metadata",metadata);
     router.get("/fhir/OperationDefinition/generate",operationDefinition);
     router.get("/fhir/\\$generate",generate);

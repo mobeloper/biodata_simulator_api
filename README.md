@@ -36,7 +36,8 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Accelerometer (walk/run/rest, step labels) and daily step counts | ✅ |
 | EEG band activity (eyes open/closed, drowsy, N1-N3, REM, 3 Hz spike-wave) with band-power metrics | ✅ |
 | FHIR R4 output: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ✅ |
-| HL7 v2 / CSV / Parquet output | planned |
+| HL7 v2.5.1 messages: ADT (A01/A03/A04/A08) and ORU^R01 (vitals, labs, waveforms as NA), MLLP listener + sender | ✅ |
+| CSV / Parquet output | planned |
 | Cohorts, streaming, fault injection | planned |
 
 ## Architecture
@@ -97,7 +98,8 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [ ] Multi-channel EEG, gyroscope/GPS, temperature, conditions that change ECG morphology (ST changes, blocks)
 - [x] **FHIR R4** output (`/fhir/$generate`, `/fhir/Patient`, `/fhir/metadata`, NDJSON)
 - [ ] FHIR: Encounter, MedicationStatement, DiagnosticReport, Device, bulk `$export`, official HL7 validator in CI
-- [ ] **HL7 v2** (ADT, ORU) incl. MLLP
+- [x] **HL7 v2** ADT and ORU messages incl. MLLP listener/sender
+- [ ] HL7 v2: ORM/ORU orders and results flows, more ADT events, conformance profile validation
 - [ ] Cohort generation (N patients, NDJSON/CSV/Parquet), streaming, fault injection
 - [ ] OpenAPI docs, Docker image, CI, MCP server for AI agents
 
@@ -146,3 +148,17 @@ curl "http://localhost:8080/fhir/metadata"
 - Every resource carries `meta.security` = `HTEST` (test health data) and a `synthetic` tag. Patient names are placeholders.
 - Vitals and labs use LOINC and UCUM (BP as the 85354-9 panel); Conditions carry SNOMED CT and ICD-10-CM; waveforms and CGM are `valueSampledData` (period in ms, missing readings as `E`). Waveform/signal observation codes use a project-local code system because no standard code was verified for them. Steps use LOINC 55423-8.
 - Status: structure is covered by unit tests (ids, references, SampledData shape, tags). It has **not yet been run through the official HL7 FHIR validator**; that is on the roadmap.
+
+## HL7 v2
+```bash
+curl "http://localhost:8080/hl7/adt?seed=1&age=60&sex=female&condition=type2_diabetes"            # ADT^A01 admit
+curl "http://localhost:8080/hl7/adt?event=A03&seed=1"                                              # discharge (A01, A03, A04, A08)
+curl "http://localhost:8080/hl7/oru?seed=1&condition=hypertension&signals=ecg,cgm&durationSec=10"  # ORU^R01 results
+curl "http://localhost:8080/hl7/oru?seed=1&_format=json"                                           # segments as JSON
+```
+Messages are HL7 v2.5.1 ER7 (`x-application/hl7-v2+er7`, `\r` segment separators) and accept the same parameters as the FHIR endpoints (`seed`, `age`, `sex`, `condition`, `severity`, `date`, `signals`, plus `patientClass=I|O|E`). The same parameters give the same patient in FHIR and HL7.
+- **Synthetic marking:** MSH-11 is `T` (training/test), PID-3 uses the `SYNTHETIC` assigning authority, and a `ZSY` segment states the data is synthetic (`zsy=false` removes it).
+- **ADT:** `MSH, EVN, PID, PV1`, plus `DG1` (ICD-10-CM) for each condition (except A03).
+- **ORU^R01:** one `OBR` for vitals and labs, with `OBX` rows carrying LOINC codes, UCUM units, reference ranges (age/sex ±2 SD, or clinical cut-offs for SpO2, fasting glucose and HbA1c) and `H`/`L`/`N` flags. Each requested signal gets its own `OBR`. Waveforms are `OBX` of type `NA` (numeric array, `^`-separated) with an `NTE` giving the sampling rate; 12-lead ECG and accelerometer use the OBX sub-ID for lead/axis. Signal codes use the local coding system `L`.
+- **MLLP:** set `MLLP_PORT=2575` to start a listener (binds `127.0.0.1` unless `MLLP_HOST` is set) that ACKs every message (`AA`, or `AE` if unparseable). To push generated messages into your own interface engine or system under test: `node scripts/hl7-send.js <host> <port> <adt|oru> seed=1 condition=hypertension signals=ecg`.
+- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). It has **not been validated against a formal HL7 conformance profile or an external parser** such as HAPI, so treat the segment details as a good-faith baseline.

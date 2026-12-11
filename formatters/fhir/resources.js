@@ -14,17 +14,20 @@ export const syntheticMeta = (profile) => ({
 const ref = (patient) => ({ reference: `Patient/${patient.id}` });
 const quantity = (value, u) => { const m = UCUM[u] ?? { unit: u, code: u }; return { value, unit: m.unit, system: SYS.ucum, code: m.code }; };
 
-export function patientResource(patient, { anchorDate }) {
+/** Deterministic synthetic birth date (YYYY-MM-DD) consistent with the patient age at the anchor date. */
+export function birthDate(patient, anchorDate) {
   const rng = createRng(`${patient.seed}:dob`);
-  const anchor = new Date(anchorDate);
-  const year = anchor.getUTCFullYear() - patient.demographics.age - 1;
-  const dob = `${year}-${String(rng.int(1, 12)).padStart(2, "0")}-${String(rng.int(1, 28)).padStart(2, "0")}`;
+  const year = new Date(anchorDate).getUTCFullYear() - patient.demographics.age - 1;
+  return `${year}-${String(rng.int(1, 12)).padStart(2, "0")}-${String(rng.int(1, 28)).padStart(2, "0")}`;
+}
+
+export function patientResource(patient, { anchorDate }) {
   return {
     resourceType: "Patient", id: patient.id, meta: syntheticMeta(),
     identifier: [{ system: SYS.patientId, value: patient.id }],
     active: true,
     name: [{ use: "anonymous", text: `Synthetic Patient ${patient.id.replace("synthetic-", "")}`, family: "Synthetic", given: [patient.id.replace("synthetic-", "")] }],
-    gender: patient.demographics.sex, birthDate: dob,
+    gender: patient.demographics.sex, birthDate: birthDate(patient, anchorDate),
   };
 }
 
