@@ -1,5 +1,4 @@
 node_modules
 .git
 .env
-functions
-backup
+npm-debug.log

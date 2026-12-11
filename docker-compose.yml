@@ -2,7 +2,7 @@ services:
   api:
     build: .
     ports:
-      - "8080:8080"
-    env_file:
-      - path: .env
-        required: false
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    restart: unless-stopped
