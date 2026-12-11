@@ -28,4 +28,5 @@ To add a data endpoint: add fixture/ranges in `healthdata/` / `utils/constants.j
 ## Notes
 
 - The README's "Project Tree" is stale and doesn't match the actual layout.
-- The controller Metriport proxy routes are disabled (503) unless `METRIPORT_API_KEY` is set (see `.env.sample`).
+- The legacy Metriport proxy routes (`/health/activity|sleep`, `/auth/*`) return 503 unless `METRIPORT_API_KEY` is set **and** a Metriport SDK is installed. The SDK is intentionally not a dependency (`@metriport/api` was removed from npm, which broke clean installs; `controllers/metriport.client.js` loads `@metriport/api-sdk` lazily, unverified against the live sandbox).
+- Dependencies are pinned and audited: keep `npm audit` at 0 (CI enforces `--audit-level=high` for production deps). `express` stays on 4.x because `express-promise-router` 4 needs it; `mongoose`/`save`/`body-parser` were unused and removed. If `npm` fails with `EEXIST` in `~/.npm/_cacache`, pass a throwaway `--cache <dir>` instead of `--force`.

@@ -5,8 +5,8 @@ Thanks for helping build an open-source synthetic healthcare data generator! All
 ## Ways to help
 - **Clinical review**: check reference ranges in `engine/reference.js` and condition shifts in `engine/conditions.js`; cite sources in your PR.
 - **Add a condition**: see [docs/adding-a-condition.md](docs/adding-a-condition.md).
-- **Signals**: ECG, PPG, CGM, HRV generators (pure, seeded, in `engine/`).
-- **Standards**: FHIR R4 / HL7 v2 mappers.
+- **Signals**: ECG, PPG, HRV, BP, CGM, respiration, SpO2, accelerometer and EEG generators exist in `engine/signals/`; improvements to realism, new rhythms or morphologies, multi-channel EEG, gyroscope/GPS and temperature are welcome.
+- **Standards**: FHIR R4 and HL7 v2 output exist in `formatters/`; help is wanted to validate them with the official tools, add resource types (Encounter, MedicationStatement, DiagnosticReport, Device) and standard codes for waveforms.
 - **Docs, tests, bug reports.** Look for issues labeled `good first issue`.
 
 ## Setup

@@ -10,16 +10,7 @@ import sleep from "../healthdata/sleep.js";
 import biometrics from "../healthdata/biometrics.js";
 
 
-import { Metriport } from "@metriport/api";
-// Optional Metriport proxy: only enabled when a real METRIPORT_API_KEY is set (see .env.sample)
-const hasMetriportKey = process.env.METRIPORT_API_KEY
-    && process.env.METRIPORT_API_KEY !== "your-metriport-api-key-here";
-const metriportClient = hasMetriportKey
-    ? new Metriport(
-        process.env.METRIPORT_API_KEY,
-        process.env.METRIPORT_API_URL || "https://api.sandbox.metriport.com"
-    )
-    : null;
+import { getMetriportClient, METRIPORT_DISABLED } from "./metriport.client.js";
 
 
 //const ranges=require('../constants');
@@ -79,8 +70,9 @@ export async function getActivity(req, res){
         // const metriportUserId = await metriportClient.getMetriportUserId(appUserId);
         
 
+        const metriportClient = await getMetriportClient();
         if (!metriportClient) {
-            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+            return res.status(503).send({message: METRIPORT_DISABLED});
         }
         const metriportUserId = req.query.uid;
         console.log("checking for activity data from user: ",metriportUserId);
@@ -133,8 +125,9 @@ export async function getSleep(req, res){
         // //const metriportUserId = "xxxxxx";
         // const metriportUserId = await metriportClient.getMetriportUserId(appUserId);
 
+        const metriportClient = await getMetriportClient();
         if (!metriportClient) {
-            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+            return res.status(503).send({message: METRIPORT_DISABLED});
         }
         const metriportUserId = req.query.uid;
 
@@ -221,8 +214,9 @@ export async function receiveHealthDataFromMetriport(req, res){
 
 export async function authLogin(req,res){
     try{
+        const metriportClient = await getMetriportClient();
         if (!metriportClient) {
-            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+            return res.status(503).send({message: METRIPORT_DISABLED});
         }
         const appUserId = req.query.uid;
         const metriportUserId = await metriportClient.getMetriportUserId(appUserId);
@@ -251,8 +245,9 @@ export async function authLogin(req,res){
 
 export async function authUserInfo(req,res){
     try{
+        const metriportClient = await getMetriportClient();
         if (!metriportClient) {
-            return res.status(503).send({message: "Metriport proxy disabled. Set METRIPORT_API_KEY."});
+            return res.status(503).send({message: METRIPORT_DISABLED});
         }
         const metriportUserId = req.query.uid;
 

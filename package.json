@@ -1,7 +1,7 @@
 {
   "name": "biodata_simulator_api",
   "version": "1.0.0",
-  "description": "API server to generate emulated bio signals and healthcare data",
+  "description": "Self-hosted API and MCP server that generate realistic, reproducible synthetic patients and biosignals (FHIR R4, HL7 v2, CSV/Parquet) for testing healthcare AI, apps and devices",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -28,22 +28,18 @@
   },
   "homepage": "https://github.com/mobeloper/biodata_simulator_api#readme",
   "dependencies": {
-    "@metriport/api": "^1.0.0",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "body-parser": "^1.20.1",
     "cors": "^2.8.5",
     "dotenv": "^16.0.3",
-    "express": "^4.18.2",
+    "express": "4.22.3",
     "express-promise-router": "^4.1.1",
     "hyparquet-writer": "0.18.0",
-    "mongoose": "^6.8.0",
-    "save": "^2.9.0",
     "swagger-ui-dist": "5.35.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@seriousme/openapi-schema-validator": "2.12.0",
     "hyparquet": "1.33.1",
-    "nodemon": "^2.0.20"
+    "nodemon": "3.1.11"
   }
 }

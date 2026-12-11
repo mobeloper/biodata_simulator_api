@@ -1,19 +1,21 @@
 # Biodata Simulator API — open-source synthetic healthcare data generator
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-![Status](https://img.shields.io/badge/status-early%20development-orange)
+![Status](https://img.shields.io/badge/status-alpha-orange)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
-![Node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![Node](https://img.shields.io/badge/node-%E2%89%A520-339933)
 ![Synthetic data](https://img.shields.io/badge/data-100%25%20synthetic-informational)
-![FHIR R4](https://img.shields.io/badge/FHIR%20R4-planned-lightgrey)
-![HL7 v2](https://img.shields.io/badge/HL7%20v2-planned-lightgrey)
+![FHIR R4](https://img.shields.io/badge/FHIR%20R4-output%20(not%20yet%20validated)-yellow)
+![HL7 v2](https://img.shields.io/badge/HL7%20v2.5.1-output%20(not%20yet%20validated)-yellow)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539)
+![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)
 [![GitHub stars](https://img.shields.io/github/stars/mobeloper/biodata_simulator_api?style=social)](https://github.com/mobeloper/biodata_simulator_api)
 
 **Self-hosted REST API that generates realistic, reproducible, synthetic patients and biosignals — for any age, either sex, healthy or sick — with no real humans and no PHI.**
 
 Use it to train and test healthcare AI models, AI agents and workflows; to test and validate apps, medical devices and EHR integrations; and to speed up compliance and time-to-market.
 
-> **Status:** early development. The realistic engine (vitals by age/sex/condition) is working; time-series biosignals, FHIR R4 and HL7 v2 output are on the roadmap below.
+> **Status: alpha.** The generators (patients, 11 biosignals, cohorts), FHIR R4 and HL7 v2.5.1 output, bulk export, OpenAPI docs and an MCP server all work and are covered by unit tests. What is **not** done: FHIR/HL7 output has not been run through the official validators, clinical reference ranges have not been reviewed by clinicians, and the Docker image has not been build-verified or published. See the status table and [ROADMAP.md](ROADMAP.md).
 
 ## Why synthetic data?
 - **No PHI, no consent, no data-sharing agreements** — every record is generated from parametric clinical models and flagged `synthetic: true`.
@@ -22,28 +24,38 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 - **Self-hostable** — run it on your own infrastructure, air-gapped if needed.
 
 ## Features
+**Legend:** ✅ working and unit-tested · ⚠️ working, but not yet externally validated · 🗓 planned
+
 | Capability | Status |
 |---|---|
-| Deterministic seeds (reproducible output) | ✅ |
-| Age- and sex-specific resting vitals (HR, BP, RR, SpO2, temp, glucose, HbA1c) | ✅ |
-| Condition profiles with severity (hypertension, diabetes, COPD, asthma, heart failure, fever, sepsis) | ✅ |
-| ECG waveform (sinus / atrial fibrillation, noise, R-peak labels) | ✅ |
-| Rhythms: sinus, bradycardia, tachycardia, AFib, ventricular tachycardia, PVC, PAC | ✅ |
-| PPG waveform and HRV metrics (SDNN, RMSSD, pNN50) from the same beats as the ECG | ✅ |
-| CGM glucose (meals, dawn effect, T1D/T2D/prediabetes, sensor lag/noise/dropout, TIR/GMI metrics) | ✅ |
-| 12-lead ECG, respiration and SpO2 (apnea events shared between both) | ✅ |
-| Arterial blood-pressure waveform (shares beats with ECG/PPG; PVC/AFib effects) | ✅ |
-| Accelerometer (walk/run/rest, step labels) and daily step counts | ✅ |
-| EEG band activity (eyes open/closed, drowsy, N1-N3, REM, 3 Hz spike-wave) with band-power metrics | ✅ |
-| FHIR R4 output: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ✅ |
-| HL7 v2.5.1 messages: ADT (A01/A03/A04/A08) and ORU^R01 (vitals, labs, waveforms as NA), MLLP listener + sender | ✅ |
-| Cohorts and bulk export: CSV, NDJSON and Parquet of patients or any signal with ground-truth label columns | ✅ |
-| Cohorts, streaming, fault injection | planned |
+| Deterministic seeds (same seed + parameters = identical output) | ✅ |
+| Patients: age/sex-specific vitals and labs (HR, RR, BP, SpO2, temperature, glucose, HbA1c) | ✅ |
+| 10 condition profiles plus healthy, with severity (hypertension, type 1/2 diabetes, COPD, asthma, heart failure, AFib, sleep apnea, fever, sepsis) | ✅ |
+| Biosignals: ECG (single and 12-lead; sinus, bradycardia, tachycardia, AFib, VT, PVC, PAC), PPG, HRV, BP waveform, respiration, SpO2, CGM, accelerometer, steps, EEG bands. Ground-truth labels and noise/dropout options | ✅ |
+| Shared physiology: ECG/PPG/HRV/BP use the same beat times; respiration and SpO2 share apnea events; a patient's condition drives their signals | ✅ |
+| Cohorts: `POST /v1/cohorts` (up to 50,000 patients) as JSON with summary statistics, FHIR Bundle/NDJSON or HL7 batch | ✅ |
+| Bulk export: CSV, NDJSON, JSONL, Parquet for patients or any signal (tidy rows with label columns); JSONL `text`/`chat` styles for LLM use | ✅ |
+| FHIR R4: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ⚠️ |
+| HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ⚠️ |
+| OpenAPI 3.1 spec (`/openapi.json`) and Swagger UI (`/docs`, offline), generated from the code | ✅ |
+| MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
+| CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ configured; not yet confirmed green on GitHub |
+| Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
+| Official FHIR validator and HL7 conformance checks in CI; extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
+| HL7 v2 orders/results flows (ORM), more ADT events | 🗓 |
+| More conditions, labs and medications (obesity, CKD, anemia, lipids); longitudinal timelines | 🗓 |
+| Multi-channel EEG, gyroscope/GPS, temperature; ECG morphology for conditions (ST changes, blocks) | 🗓 |
+| Scenarios, live streaming (SSE/WebSocket), fault injection | 🗓 |
+| Clinician review and a fidelity report against published statistics | 🗓 |
+| Published Docker image; client libraries generated from the OpenAPI spec | 🗓 |
 
 ## Architecture
 ```
-request ──► routes ──► controllers ──► engine/ (seeded rng → reference ranges → condition shifts)
-                                          └──► formatters (JSON today; FHIR, HL7 v2, CSV planned)
+request ──► routes ──► controllers ──► engine/  (seeded rng → reference ranges → condition shifts → signals, cohorts)
+                                          ├──► formatters/fhir     FHIR R4 Bundles, NDJSON
+                                          ├──► formatters/hl7v2    ADT / ORU messages, batches, MLLP
+                                          └──► formatters/export   CSV / NDJSON / JSONL / Parquet
+MCP clients ──► mcp/ ─────────────────────► engine/ + formatters/   (calls them directly, no HTTP hop)
 ```
 
 ## How it compares
@@ -86,7 +98,7 @@ Query parameters: `seed`, `age` (0–120), `sex` (`female|male`), `condition`, `
 
 Signals: `GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg}` (BP: `sbp`, `dbp`; accel: `activity=rest|walk|run|mixed`; steps: `days`, `activityLevel`; EEG: `state=awake_eyes_open|awake_eyes_closed|drowsy|n1|n2|n3|rem|seizure_3hz`; CGM: `condition=healthy|prediabetes|type1_diabetes|type2_diabetes`, `days`, `intervalMin`; resp/spo2: `rr`, `apneaIndex`, `baseline`). Pass `age/sex/condition` (e.g. `afib`, `sleep_apnea`) to derive rhythm, apnea and baselines from a generated patient. Rhythm example: `GET /v1/signals/{ecg,ppg,hrv}?seed=1&durationSec=10&rhythm=sinus` (rhythm: `sinus|bradycardia|tachycardia|afib|vtach|pvc|pac`; optional `hr`, `fs`, `noise`, `ectopicRate`). ECG, PPG and HRV with the same seed/hr/rhythm share identical beat times. ECG returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
 
-Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes enabled by `METRIPORT_API_KEY`) remain available.
+Legacy endpoints remain available: `/health/mock/v1`, and the optional Metriport proxy routes (`/health/activity|sleep`, `/auth/*`), which need `METRIPORT_API_KEY` **and** `npm install @metriport/api-sdk` (not installed by default; untested against Metriport's live sandbox). Without them those routes return 503 with instructions.
 
 ## Roadmap
 - [x] Seeded deterministic engine, age/sex reference ranges, condition profiles (`engine/`)
@@ -105,7 +117,7 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [x] OpenAPI 3.1 spec (`/openapi.json`, Swagger UI at `/docs`, generated from the code)
 - [ ] Scenarios, live streaming (SSE/WebSocket), fault injection
 - [x] **MCP server** for AI agents (stdio + optional Streamable HTTP): 7 tools, 3 resources, 1 prompt
-- [ ] Docker image publishing, client libraries generated from the OpenAPI spec
+- [ ] Build-verify and publish the Docker image; client libraries generated from the OpenAPI spec
 
 ## Standards & compliance
 Synthetic by construction: no real patient data is used or required. The project aims to support **HIPAA**, **HITRUST**, **HL7 v2** and **FHIR R4** testing workflows. It is **not** itself certified by any body; certification applies to organizations and systems, not to a data generator. Reference values are approximations for simulation and **must not be used for clinical decisions**.

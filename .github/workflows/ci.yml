@@ -16,6 +16,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: No known vulnerabilities in production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - name: openapi.json is up to date
         run: npm run openapi && git diff --exit-code openapi.json

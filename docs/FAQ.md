@@ -7,10 +7,16 @@ Run this API and call `GET /v1/patients?seed=1&age=60&sex=female&condition=type2
 Yes. The same `seed` and parameters always return the same result.
 
 **Which conditions are supported?**
-Healthy, hypertension, type 1/type 2 diabetes, COPD, asthma, heart failure, fever, sepsis, with `mild|moderate|severe` severity. More are welcome via PR.
+Healthy, hypertension, type 1/type 2 diabetes, COPD, asthma, heart failure, atrial fibrillation, sleep apnea, fever, sepsis, with `mild|moderate|severe` severity. `GET /v1/export` or the OpenAPI spec lists them. More are welcome via PR.
 
 **Does it support FHIR and HL7?**
-Not yet. FHIR R4 and HL7 v2 output are the next roadmap items after time-series signals.
+Yes, as generated output: FHIR R4 (`/fhir/$generate`, `/fhir/Patient`, NDJSON, cohort Bundles) and HL7 v2.5.1 (ADT and ORU messages, batches, and an MLLP listener/sender). Both are unit-tested but have **not yet been run through the official FHIR validator or an external HL7 parser**, so treat them as a baseline for integration testing, not as certified-conformant.
+
+**Which signals can it generate?**
+ECG (single and 12-lead, with sinus, bradycardia, tachycardia, AFib, ventricular tachycardia, PVC and PAC rhythms), PPG, HRV, blood-pressure waveform, respiration, SpO2, CGM glucose, accelerometer, daily steps and EEG band activity, each with ground-truth labels. Open `/docs` for the parameters.
+
+**Can AI agents use it?**
+Yes: there is an MCP server (`npm run mcp`) and an OpenAPI spec (`/openapi.json`). See the README.
 
 **Is it HIPAA/HITRUST compliant?**
 The project is not certified. Because no real patient data is involved it is suited to testing workflows that must avoid PHI. See [compliance.md](compliance.md).

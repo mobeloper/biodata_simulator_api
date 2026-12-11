@@ -4,7 +4,7 @@
 
 - **PHI**: all records are generated from parametric models and flagged `synthetic: true`. No real patient data is used or stored.
 - **Privacy**: generators are not trained on patient records, so there is no memorization or re-identification risk.
-- **Standards**: FHIR R4 and HL7 v2 output are planned; conformance will be validated in CI once implemented.
+- **Standards**: FHIR R4 and HL7 v2.5.1 output are implemented and unit-tested, but **not yet validated** against the official FHIR validator or an external HL7 parser. Treat them as a baseline for integration testing, not as certified conformance. Running the validators in CI is planned.
 - **Self-hosting**: add TLS and authentication in front of the API; avoid logging request payloads.
 - **Clinical use**: not for diagnosis or treatment decisions.
 

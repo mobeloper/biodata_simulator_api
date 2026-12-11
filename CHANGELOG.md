@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Security: removed unused `mongoose`, `save`, `body-parser`; `express` 4.22.3; transitive `axios`/`form-data`/`follow-redirects` fixed by removing the dead Metriport dependency; `nodemon` 3.1.11 (dev). `npm audit`: 0 vulnerabilities (was 27: 3 critical, 7 high)
+- Fix: clean installs failed because `@metriport/api` no longer exists on npm. The Metriport proxy now loads an optional SDK lazily (`npm install @metriport/api-sdk`); routes return 503 with instructions otherwise
 - Seeded deterministic engine (`engine/`), age/sex reference vitals, condition profiles
 - MCP server for AI agents (`npm run mcp`, stdio; optional `POST /mcp` with `MCP_HTTP=true`)
 - `POST /v1/cohorts` (JSON, FHIR Bundle/NDJSON, HL7 batch); OpenAPI 3.1 spec at `/openapi.json` and Swagger UI at `/docs`

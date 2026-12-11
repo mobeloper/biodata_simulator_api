@@ -1,11 +1,20 @@
 # Roadmap
 
-Order of work: realistic generation first, then FHIR/HL7 output.
+Status as of this release (**alpha**). ✅ done and unit-tested · ⚠️ done, needs external validation · 🗓 planned.
 
-1. **Foundation**: CI, Docker, input validation, error handling, `/healthz`
-2. **Realistic engine**: time-series signals (HR/HRV, ECG, PPG, respiration, CGM glucose, accelerometer) with noise and artifacts; more conditions, labs, medications; longitudinal timelines
-3. **Standards**: FHIR R4 (done: Patient, Observation, Condition, Bundle, NDJSON; next: Encounter, MedicationStatement, DiagnosticReport, `$export`, validator in CI), HL7 v2 (done: ADT, ORU, MLLP; next: orders/results flows, profile validation), CSV/NDJSON/Parquet (done), OpenAPI docs
-4. **Scale & AI workflows**: cohorts, scenarios, streaming, fault injection, ground-truth labels, MCP server, Python/JS clients
-5. **Trust**: compliance docs, hardening guide, fidelity report against published statistics
+| Area | Status | Notes |
+|---|---|---|
+| Foundation: CI, Dockerfile, `/healthz`, input validation on new endpoints, audited dependencies | ✅ / ⚠️ | CI configured (not yet confirmed green on GitHub); Dockerfile never build-verified; legacy controllers still have the old error handling and dead commented code |
+| Realistic engine: seeded patients, 10 condition profiles plus healthy, 11 biosignals, shared physiology | ✅ | Reference ranges and waveform shapes are simplified and not clinician-reviewed |
+| FHIR R4 output (Patient, Condition, Observation, Bundle, NDJSON, CapabilityStatement) | ⚠️ | Next: official HL7 validator in CI; Encounter, MedicationStatement, DiagnosticReport, Device; bulk `$export`; standard codes for waveforms |
+| HL7 v2.5.1 (ADT, ORU, batch, MLLP) | ⚠️ | Next: parse/validate with an external HL7 library; ORM and more ADT events |
+| Cohorts (`POST /v1/cohorts`) and bulk export (CSV, NDJSON, JSONL, Parquet) | ✅ | JSONL has LLM `text` and `chat` styles |
+| OpenAPI 3.1 and Swagger UI | ✅ | Spec generated from the code; a test fails if a route is undocumented |
+| MCP server for AI agents | ✅ | Tested with the SDK client only, not with specific desktop clients |
+| Scenarios, live streaming (SSE/WebSocket), fault injection | 🗓 | |
+| More conditions, labs, medications; longitudinal timelines | 🗓 | See the open `good first issue`s |
+| Multi-channel EEG, gyroscope/GPS, temperature, ECG morphology for conditions | 🗓 | |
+| Trust: clinician review, fidelity report, hardening guide (auth, TLS, audit log), SBOM | 🗓 | `npm audit` is clean and enforced in CI for production dependencies |
+| Distribution: published Docker image, npm package, generated client libraries | 🗓 | |
 
 Track progress in GitHub issues and Projects. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
