@@ -1,5 +1,6 @@
 import Router from "express-promise-router";
 
+import { cohorts } from "../controllers/cohort.controller.js";
 import { exportPatients, exportSignals, exportInfo } from "../controllers/export.controller.js";
 import { adt, oru } from "../controllers/hl7.controller.js";
 import { metadata, generate, searchPatients, operationDefinition } from "../controllers/fhir.controller.js";
@@ -9,6 +10,8 @@ const router = Router();
 
 export default app => {
 
+    router.post("/v1/cohorts",cohorts);
+    router.get("/v1/cohorts",cohorts);
     router.get("/v1/export",exportInfo);
     router.get("/v1/export/patients",exportPatients);
     router.post("/v1/export/patients",exportPatients);

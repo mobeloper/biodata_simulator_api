@@ -14,6 +14,23 @@ export function parseSignals(v) {
 
 const entry = (base, res) => ({ fullUrl: `${base}/${res.resourceType}/${res.id}`, resource: res });
 
+/** All FHIR resources for one existing patient: Patient, Conditions, vitals/labs and any requested signals. */
+export function patientResources(patient, params = {}, anchorDate = DEFAULT_ANCHOR, signals = parseSignals(params.signals)) {
+  const ctx = { anchorDate: new Date(anchorDate).toISOString() };
+  const resources = [patientResource(patient, ctx), ...conditionResources(patient, ctx), ...vitalObservations(patient, ctx)];
+  for (const name of signals) {
+    const { result } = runSignal(name, params, { seed: patient.seed, patient });
+    resources.push(...signalObservations(name, result, patient, ctx));
+  }
+  return resources;
+}
+
+export const bundleOf = (resources, anchorDate, baseUrl) => ({
+  resourceType: "Bundle", type: "collection", timestamp: new Date(anchorDate).toISOString(),
+  meta: { tag: [{ system: "https://github.com/mobeloper/biodata_simulator_api/CodeSystem/tags", code: "synthetic" }] },
+  entry: resources.map((r) => entry(baseUrl, r)),
+});
+
 /** One synthetic patient as a FHIR R4 collection Bundle: Patient, Conditions, vitals/labs, optional signals. */
 export function patientBundle(params = {}, { baseUrl = "http://localhost:8080/fhir" } = {}) {
   const seed = params.seed ?? Date.now();
@@ -22,18 +39,7 @@ export function patientBundle(params = {}, { baseUrl = "http://localhost:8080/fh
   const signals = parseSignals(params.signals);
   const num = (v) => (v !== undefined && v !== "" ? Number(v) : undefined);
   const patient = generatePatient({ seed, age: num(params.age), sex: params.sex, condition: params.condition, severity: params.severity });
-  const ctx = { anchorDate: new Date(anchorDate).toISOString() };
-
-  const resources = [patientResource(patient, ctx), ...conditionResources(patient, ctx), ...vitalObservations(patient, ctx)];
-  for (const name of signals) {
-    const { result } = runSignal(name, params, { seed, patient });
-    resources.push(...signalObservations(name, result, patient, ctx));
-  }
-  return {
-    resourceType: "Bundle", type: "collection", timestamp: ctx.anchorDate,
-    meta: { tag: [{ system: "https://github.com/mobeloper/biodata_simulator_api/CodeSystem/tags", code: "synthetic" }] },
-    entry: resources.map((r) => entry(baseUrl, r)),
-  };
+  return bundleOf(patientResources(patient, params, anchorDate, signals), anchorDate, baseUrl);
 }
 
 /** searchset Bundle of N patients (seeds seed, seed+1, ...). */

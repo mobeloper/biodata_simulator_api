@@ -21,7 +21,7 @@ function context(params) {
   const seed = params.seed ?? Date.now();
   const anchor = params.date ?? DEFAULT_ANCHOR;
   if (Number.isNaN(Date.parse(anchor))) throw new RangeError("date must be an ISO 8601 date-time");
-  const patient = generatePatient({ seed, age: num(params.age), sex: params.sex, condition: params.condition, severity: params.severity });
+  const patient = params.patient ?? generatePatient({ seed, age: num(params.age), sex: params.sex, condition: params.condition, severity: params.severity }); // params.patient: reuse an existing patient (cohorts)
   return { seed, patient, anchor: new Date(anchor).toISOString(), zsy: params.zsy !== "false" && params.zsy !== false };
 }
 
@@ -161,3 +161,13 @@ export function buildAck(incoming, { ok = true, text = "" } = {}) {
 }
 
 export { SIGNALS };
+
+/** HL7 batch file (FHS/BHS ... BTS/FTS) wrapping already-built ER7 messages. */
+export function buildBatch(messages, { anchor = DEFAULT_ANCHOR, name = "SYNTHETIC-BATCH" } = {}) {
+  const t = ts(anchor);
+  const head = [segment("FHS", [ENCODING, APP.sendingApp, APP.sendingFac, APP.receivingApp, APP.receivingFac, t, "", esc(name)]),
+    segment("BHS", [ENCODING, APP.sendingApp, APP.sendingFac, APP.receivingApp, APP.receivingFac, t, "", esc(name)])];
+  const tail = [segment("BTS", [String(messages.length)]), segment("FTS", ["1"])];
+  return join(head) + messages.join("") + join(tail);
+}
+const ENCODING = "^~\\&";
