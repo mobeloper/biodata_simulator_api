@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Seeded deterministic engine (`engine/`), age/sex reference vitals, condition profiles
+- MCP server for AI agents (`npm run mcp`, stdio; optional `POST /mcp` with `MCP_HTTP=true`)
 - `POST /v1/cohorts` (JSON, FHIR Bundle/NDJSON, HL7 batch); OpenAPI 3.1 spec at `/openapi.json` and Swagger UI at `/docs`
 - Cohorts and CSV/NDJSON/JSONL/Parquet bulk export (`/v1/export/*`); JSONL `style=text|chat` for LLM/agent use; column schemas in `GET /v1/export`
 - HL7 v2.5.1 ADT/ORU messages, MLLP listener and send script

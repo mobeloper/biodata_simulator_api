@@ -1,9 +1,8 @@
 import { once } from "node:events";
 import { patientsTable, signalsTable, cohortParams, EXPORT_SIGNALS, EXPORT_SCHEMAS } from "../formatters/export/tables.js";
-import { FORMATS, csvHeader, csvChunk, ndjsonChunk, jsonLines, parquetBuffer } from "../formatters/export/writers.js";
+import { FORMATS, MAX_ROWS, csvHeader, csvChunk, ndjsonChunk, jsonLines, parquetBuffer } from "../formatters/export/writers.js";
 import { STYLES, STYLE_FN } from "../formatters/export/llm.js";
 
-const MAX_ROWS = { csv: 5_000_000, ndjson: 5_000_000, jsonl: 5_000_000, parquet: 2_000_000 };
 const params = (req) => ({ ...req.query, ...(req.body && typeof req.body === "object" ? req.body : {}) });
 
 async function sendTable(res, table, format, n, style = "records") {

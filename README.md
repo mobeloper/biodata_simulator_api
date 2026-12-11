@@ -104,7 +104,8 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [x] `POST /v1/cohorts` (JSON, FHIR Bundle/NDJSON, HL7 batch)
 - [x] OpenAPI 3.1 spec (`/openapi.json`, Swagger UI at `/docs`, generated from the code)
 - [ ] Scenarios, live streaming (SSE/WebSocket), fault injection
-- [ ] Docker image publishing, MCP server for AI agents, client libraries generated from the OpenAPI spec
+- [x] **MCP server** for AI agents (stdio + optional Streamable HTTP): 7 tools, 3 resources, 1 prompt
+- [ ] Docker image publishing, client libraries generated from the OpenAPI spec
 
 ## Standards & compliance
 Synthetic by construction: no real patient data is used or required. The project aims to support **HIPAA**, **HITRUST**, **HL7 v2** and **FHIR R4** testing workflows. It is **not** itself certified by any body; certification applies to organizations and systems, not to a data generator. Reference values are approximations for simulation and **must not be used for clinical decisions**.
@@ -206,3 +207,30 @@ Returns `{id, params, summary, patients}`: the summary (sex split, age range, co
 
 ## API reference (OpenAPI)
 Interactive docs at **`/docs`** (Swagger UI served from the package, so it works offline), the machine-readable spec at **`/openapi.json`**, and a committed copy in [`openapi.json`](openapi.json). The spec is generated from the code (`openapi/spec.js`): condition, rhythm, signal and state enums come straight from the engine, and a test fails if a route is added without documenting it or the spec lists a path that doesn't exist. `npm run openapi` rewrites `openapi.json`; CI checks it is up to date. Use it to generate client libraries or to give an AI agent the full tool surface.
+
+## MCP server (for AI agents)
+A [Model Context Protocol](https://modelcontextprotocol.io) server lets agents (Claude Desktop, Claude Code, Cursor, custom agents) generate synthetic patients, signals, FHIR and HL7 on demand. It calls the engine directly, with no HTTP round trip.
+
+```jsonc
+// Claude Desktop / Cursor / any MCP client config (stdio)
+{ "mcpServers": { "biodata-simulator": { "command": "node", "args": ["/absolute/path/to/biodata_simulator_api/mcp/stdio.js"] } } }
+```
+```bash
+claude mcp add biodata-simulator -- node /absolute/path/to/biodata_simulator_api/mcp/stdio.js   # Claude Code
+npm run mcp                                                                                     # run it by hand
+```
+| Tool | What it does |
+|---|---|
+| `list_capabilities` | Conditions, signals, rhythms, EEG states, formats, standards. Call first. |
+| `generate_patient` | One patient with age/sex/condition-dependent vitals and labs (LOINC-coded). |
+| `generate_signal` | Any of the 11 signals. Returns metadata, metrics, ground-truth labels and a **short preview** (`max_samples`, default 100) with min/max/mean of the full array and a `_truncated` note, so results fit in an agent's context. |
+| `generate_cohort` | N patients with a summary (sex, age, condition counts, mean vitals) and the first `patient_limit` patients. |
+| `generate_fhir_bundle` | One patient as a FHIR R4 Bundle (optionally with signals), or just a resource index. |
+| `generate_hl7_message` | ADT (A01/A03/A04/A08) or ORU^R01 as an array of segments. |
+| `export_dataset_file` | Writes a full dataset (patients, or any signal for a whole cohort) as CSV/NDJSON/JSONL/Parquet and returns the file path, row count and columns; the agent then reads the file. JSONL supports `style=text\|chat`. |
+
+Resources: `biodata://capabilities`, `biodata://schemas/export` (column schemas), `biodata://openapi`. Prompt: `build_test_dataset`. Read-only tools carry `readOnlyHint` annotations; errors come back as tool errors with a clear message, not crashes.
+
+- **Files:** `export_dataset_file` writes only inside `MCP_OUTPUT_DIR` (default `<tmp>/biodata-simulator-exports`); the file name is sanitized, so a caller cannot choose another directory.
+- **Remote (optional):** `MCP_HTTP=true npm start` also serves a stateless Streamable HTTP endpoint at `POST /mcp`. It has no file-export tool, and `MCP_TOKEN=<secret>` requires `Authorization: Bearer <secret>`. If you expose it beyond localhost, put it behind TLS and authentication.
+- All data is synthetic. Agents should not use it for clinical decisions; the server instructions say so.

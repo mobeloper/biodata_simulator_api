@@ -8,6 +8,7 @@ import express from "express";
 import cors from "cors";
 import mountRoutes from "./routes/api.routes.js";
 import { createMllpListener } from "./formatters/hl7v2/mllp.js";
+import { mountMcpHttp } from "./mcp/http.js";
 
 //const express = require("express");
 //const cors = require("cors");
@@ -29,6 +30,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cors(corsOptions));
 
 mountRoutes(app);
+// Optional remote MCP endpoint (POST /mcp). Off by default; set MCP_HTTP=true, and MCP_TOKEN to require a bearer token.
+if (process.env.MCP_HTTP === "true") mountMcpHttp(app);
 //module.exports = app;
 
 // const db = require("./app/models");

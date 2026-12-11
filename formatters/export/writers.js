@@ -1,5 +1,7 @@
 import { parquetWriteBuffer } from "hyparquet-writer";
 
+export const MAX_ROWS = { csv: 5_000_000, ndjson: 5_000_000, jsonl: 5_000_000, parquet: 2_000_000 };
+
 export const FORMATS = {
   csv: { type: "text/csv; charset=utf-8", ext: "csv" },
   ndjson: { type: "application/x-ndjson; charset=utf-8", ext: "ndjson" },

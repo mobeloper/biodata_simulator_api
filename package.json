@@ -8,7 +8,8 @@
     "test": "node --test test/*.test.js",
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "openapi": "node scripts/write-openapi.js"
+    "openapi": "node scripts/write-openapi.js",
+    "mcp": "node mcp/stdio.js"
   },
   "repository": {
     "type": "git",
@@ -28,6 +29,7 @@
   "homepage": "https://github.com/mobeloper/biodata_simulator_api#readme",
   "dependencies": {
     "@metriport/api": "^1.0.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "body-parser": "^1.20.1",
     "cors": "^2.8.5",
     "dotenv": "^16.0.3",
@@ -36,7 +38,8 @@
     "hyparquet-writer": "0.18.0",
     "mongoose": "^6.8.0",
     "save": "^2.9.0",
-    "swagger-ui-dist": "5.35.1"
+    "swagger-ui-dist": "5.35.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@seriousme/openapi-schema-validator": "2.12.0",
