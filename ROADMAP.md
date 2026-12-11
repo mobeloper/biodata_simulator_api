@@ -1,20 +1,124 @@
 # Roadmap
 
-Status as of this release (**alpha**). ✅ done and unit-tested · ⚠️ done, needs external validation · 🗓 planned.
+The roadmap lives in **GitHub issues and milestones**; the backlog tables below are generated from them (`npm run sync:roadmap`), so they cannot drift. Status as of this release: **alpha**. ✅ done and tested · ⚠️ done, with known findings · 🗓 planned.
+
+## Where we are
 
 | Area | Status | Notes |
 |---|---|---|
-| Foundation: CI, Dockerfile, `/healthz`, input validation on new endpoints, audited dependencies | ✅ / ⚠️ | CI green on `main` (tests, audit, OpenAPI freshness; no lint yet); Dockerfile never build-verified; legacy controllers still have the old error handling and dead commented code |
-| Realistic engine: seeded patients, 10 condition profiles plus healthy, 11 biosignals, shared physiology | ✅ | Reference ranges and waveform shapes are simplified and not clinician-reviewed |
-| FHIR R4 output (Patient, Condition, Observation, Bundle, NDJSON, CapabilityStatement) | ⚠️ | Official HL7 FHIR Validator wired into CI (`validate-standards.yml`, with negative controls); **first run pending**. Next: fix whatever it finds; Encounter, MedicationStatement, DiagnosticReport, Device; bulk `$export`; standard codes for waveforms |
-| HL7 v2.5.1 (ADT, ORU, batch, MLLP) | ⚠️ | HAPI parse/validation wired into CI (with negative controls); **first run pending**. Known risk: OBX type `NA` waveforms carry many components, which HAPI may flag. Next: ORM and more ADT events; a formal conformance profile |
-| Cohorts (`POST /v1/cohorts`) and bulk export (CSV, NDJSON, JSONL, Parquet) | ✅ | JSONL has LLM `text` and `chat` styles |
-| OpenAPI 3.1 and Swagger UI | ✅ | Spec generated from the code; a test fails if a route is undocumented |
-| MCP server for AI agents | ✅ | Tested with the SDK client only, not with specific desktop clients |
-| Scenarios, live streaming (SSE/WebSocket), fault injection | 🗓 | |
-| More conditions, labs, medications; longitudinal timelines | 🗓 | See the open `good first issue`s |
-| Multi-channel EEG, gyroscope/GPS, temperature, ECG morphology for conditions | 🗓 | |
-| Trust: clinician review, fidelity report, hardening guide (auth, TLS, audit log), SBOM | 🗓 | `npm audit` is clean and enforced in CI for production dependencies |
-| Distribution: published Docker image, npm package, generated client libraries | 🗓 | |
+| Engine: seeded patients, 10 condition profiles plus healthy, 11 biosignals with shared physiology | ✅ | Reference ranges and waveform shapes are simplified and **not clinician-reviewed** ([#6](https://github.com/mobeloper/biodata_simulator_api/issues/6), [#37](https://github.com/mobeloper/biodata_simulator_api/issues/37), [#70](https://github.com/mobeloper/biodata_simulator_api/issues/70)) |
+| Cohorts (`POST /v1/cohorts`), bulk export (CSV, NDJSON, JSONL, Parquet), OpenAPI 3.1, Swagger UI, MCP server | ✅ | MCP is tested with the SDK client only ([#58](https://github.com/mobeloper/biodata_simulator_api/issues/58)) |
+| HL7 v2.5.1 (ADT, ORU, batch, MLLP) | ✅ | **HAPI validates all 47 generated messages in CI and rejects every negative control.** Parser validation only: no formal conformance profile yet ([#36](https://github.com/mobeloper/biodata_simulator_api/issues/36)) |
+| FHIR R4 (Patient, Condition, Observation, Bundle, NDJSON, CapabilityStatement) | ⚠️ | The official HL7 FHIR Validator runs in CI and **found 3 real defects in our output**: [#22](https://github.com/mobeloper/biodata_simulator_api/issues/22) (SpO2 profile code), [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23) (duplicate ids), [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24) (sample URL); tracked by [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25). Remaining warnings: [#26](https://github.com/mobeloper/biodata_simulator_api/issues/26), [#30](https://github.com/mobeloper/biodata_simulator_api/issues/30), [#32](https://github.com/mobeloper/biodata_simulator_api/issues/32) |
+| CI: tests on Node 20/22, `npm audit`, OpenAPI freshness, external validators | ✅ | No lint step yet ([#65](https://github.com/mobeloper/biodata_simulator_api/issues/65)) |
+| Dockerfile / docker-compose | ⚠️ | Never build-verified here; no published image ([#14](https://github.com/mobeloper/biodata_simulator_api/issues/14), [#64](https://github.com/mobeloper/biodata_simulator_api/issues/64)) |
+| Medications, longitudinal timelines, more conditions and labs | 🗓 | [#39](https://github.com/mobeloper/biodata_simulator_api/issues/39), [#40](https://github.com/mobeloper/biodata_simulator_api/issues/40), [#3](https://github.com/mobeloper/biodata_simulator_api/issues/3), [#4](https://github.com/mobeloper/biodata_simulator_api/issues/4), [#5](https://github.com/mobeloper/biodata_simulator_api/issues/5), [#7](https://github.com/mobeloper/biodata_simulator_api/issues/7) |
+| Scenarios, live streaming, fault injection | 🗓 | [#51](https://github.com/mobeloper/biodata_simulator_api/issues/51), [#52](https://github.com/mobeloper/biodata_simulator_api/issues/52), [#53](https://github.com/mobeloper/biodata_simulator_api/issues/53) |
+| WFDB/EDF and OMOP export, generated client libraries | 🗓 | [#54](https://github.com/mobeloper/biodata_simulator_api/issues/54), [#55](https://github.com/mobeloper/biodata_simulator_api/issues/55), [#57](https://github.com/mobeloper/biodata_simulator_api/issues/57) |
+| Trust: clinician review, fidelity report, hardening, supply-chain checks, performance evidence | 🗓 | [#70](https://github.com/mobeloper/biodata_simulator_api/issues/70), [#50](https://github.com/mobeloper/biodata_simulator_api/issues/50), [#62](https://github.com/mobeloper/biodata_simulator_api/issues/62), [#63](https://github.com/mobeloper/biodata_simulator_api/issues/63), [#68](https://github.com/mobeloper/biodata_simulator_api/issues/68) |
 
-Track progress in GitHub issues and Projects. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Backlog by milestone
+
+<!-- BACKLOG:START (generated by scripts/sync-roadmap.js: do not edit by hand) -->
+_55 open issues. 🌱 good first issue · 🩺 needs clinical review · 🐛 bug found by our own validators · 🧩 epic · 🔧 a pull request is open. Filter by label on GitHub: [good first issue](https://github.com/mobeloper/biodata_simulator_api/issues?q=is%3Aopen+label%3A%22good+first+issue%22), [help wanted](https://github.com/mobeloper/biodata_simulator_api/issues?q=is%3Aopen+label%3A%22help+wanted%22), [clinical-review](https://github.com/mobeloper/biodata_simulator_api/issues?q=is%3Aopen+label%3Aclinical-review)._
+
+### v0.2 Validated standards (0/15 done)
+Make FHIR and HL7 output verifiably standards-conformant: green external validators, the findings they surfaced, and the missing FHIR/HL7 pieces.
+
+| Issue | Title | Area | Difficulty | Status |
+|---|---|---|---|---|
+| [#22](https://github.com/mobeloper/biodata_simulator_api/issues/22) | FHIR: SpO2 Observation fails the oxygensat profile (missing LOINC 2708-6) 🌱 🐛 | fhir | beginner | open |
+| [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23) | FHIR: duplicate resource ids when signals=bp or signals=spo2 is requested 🌱 🐛 | fhir | beginner | open |
+| [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24) | Validation samples: use a non-example base URL (CapabilityStatement implementation.url) 🌱 🐛 | fhir | beginner | open |
+| [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) | Make the "Validate FHIR and HL7 output" workflow green on main and require it on PRs  | validation | intermediate | open |
+| [#26](https://github.com/mobeloper/biodata_simulator_api/issues/26) | FHIR: serve a CodeSystem for the project-local signal codes  | fhir | intermediate | open |
+| [#27](https://github.com/mobeloper/biodata_simulator_api/issues/27) | FHIR: review the terminology-enabled validation (LOINC/SNOMED/ICD-10 against tx.fhir.org) and fix findings  | fhir | intermediate | open |
+| [#28](https://github.com/mobeloper/biodata_simulator_api/issues/28) | FHIR: use standard codes (IEEE 11073 MDC / LOINC) for waveform Observations instead of the local code system 🩺 | fhir | advanced | open |
+| [#29](https://github.com/mobeloper/biodata_simulator_api/issues/29) | FHIR: add Encounter and link Observations to it  | fhir | intermediate | open |
+| [#30](https://github.com/mobeloper/biodata_simulator_api/issues/30) | FHIR: add Device and Observation.device/performer for wearable signals  | fhir | intermediate | open |
+| [#31](https://github.com/mobeloper/biodata_simulator_api/issues/31) | FHIR: add DiagnosticReport grouping panels and ECG/EEG studies  | fhir | intermediate | open |
+| [#32](https://github.com/mobeloper/biodata_simulator_api/issues/32) | FHIR: optional human-readable narrative (text.div) for Patient and Condition  | fhir | intermediate | open |
+| [#33](https://github.com/mobeloper/biodata_simulator_api/issues/33) | FHIR: asynchronous Bulk Data $export for cohorts  | fhir | advanced | open |
+| [#34](https://github.com/mobeloper/biodata_simulator_api/issues/34) | HL7 v2: more ADT events (A02 transfer, A11 cancel admit, A12, A13, A28, A31)  | hl7 | intermediate | open |
+| [#35](https://github.com/mobeloper/biodata_simulator_api/issues/35) | HL7 v2: orders and results flow (ORM^O01 / OML and linked ORU)  | hl7 | advanced | open |
+| [#36](https://github.com/mobeloper/biodata_simulator_api/issues/36) | HL7 v2: validate with a second independent parser/engine and add a conformance-profile check  | hl7 | intermediate | open |
+
+### v0.3 Realism and coverage (0/19 done)
+More conditions, labs, medications, signals and clinically-reviewed reference data.
+
+| Issue | Title | Area | Difficulty | Status |
+|---|---|---|---|---|
+| [#3](https://github.com/mobeloper/biodata_simulator_api/issues/3) | Add obesity / BMI-driven profile 🌱 | conditions | intermediate | 🔧 PR #20 |
+| [#4](https://github.com/mobeloper/biodata_simulator_api/issues/4) | Add chronic kidney disease (CKD) profile  | conditions | intermediate | open |
+| [#5](https://github.com/mobeloper/biodata_simulator_api/issues/5) | Add anemia profile and hemoglobin lab  | conditions | intermediate | open |
+| [#6](https://github.com/mobeloper/biodata_simulator_api/issues/6) | Clinician review: age/sex reference ranges 🩺 | docs | beginner | open |
+| [#7](https://github.com/mobeloper/biodata_simulator_api/issues/7) | Add lipid panel labs (LDL, HDL, triglycerides) 🌱 | engine | beginner | 🔧 PR #19, #18 |
+| [#37](https://github.com/mobeloper/biodata_simulator_api/issues/37) | Engine: move reference ranges into data files with a citation for every value 🩺 | engine | intermediate | open |
+| [#38](https://github.com/mobeloper/biodata_simulator_api/issues/38) | Signals: age- and fitness-dependent HRV  | signals | intermediate | open |
+| [#39](https://github.com/mobeloper/biodata_simulator_api/issues/39) | Engine: medications model (drug classes that shift vitals and labs) 🩺 | conditions | advanced | open |
+| [#40](https://github.com/mobeloper/biodata_simulator_api/issues/40) | Engine: longitudinal patient timelines (weeks to years, with progression and encounters) 🧩 | engine | advanced | open |
+| [#41](https://github.com/mobeloper/biodata_simulator_api/issues/41) | Signals: ECG morphology for conditions (ST changes, bundle branch blocks, long QT, AV blocks, hyperkalaemia) 🩺 | signals | advanced | open |
+| [#42](https://github.com/mobeloper/biodata_simulator_api/issues/42) | Signals: multi-channel EEG (10-20 montage) with artifacts and a sleep hypnogram  | signals | advanced | open |
+| [#43](https://github.com/mobeloper/biodata_simulator_api/issues/43) | Signals: continuous skin/body temperature (circadian rhythm, fever, wearable offset)  | signals | intermediate | open |
+| [#44](https://github.com/mobeloper/biodata_simulator_api/issues/44) | Signals: couple motion artifacts (accelerometer) to ECG/PPG quality  | signals | advanced | open |
+| [#45](https://github.com/mobeloper/biodata_simulator_api/issues/45) | Condition: respiratory infection / pneumonia profile 🌱 | conditions | beginner | open |
+| [#46](https://github.com/mobeloper/biodata_simulator_api/issues/46) | Condition: hyperthyroidism and hypothyroidism profiles 🌱 | conditions | beginner | open |
+| [#47](https://github.com/mobeloper/biodata_simulator_api/issues/47) | Condition and signal: Parkinson's resting tremor in the accelerometer  | signals | intermediate | open |
+| [#48](https://github.com/mobeloper/biodata_simulator_api/issues/48) | Conditions: pregnancy (gestational BP, pre-eclampsia) and neonatal/paediatric reference ranges 🩺 | conditions | advanced | open |
+| [#49](https://github.com/mobeloper/biodata_simulator_api/issues/49) | API: unit system option (SI/US): mmol/L glucose, degrees F, kPa  | engine | intermediate | open |
+| [#50](https://github.com/mobeloper/biodata_simulator_api/issues/50) | Testing: statistical fidelity report against published population statistics (e.g. NHANES summaries) 🩺 | testing | advanced | open |
+
+### v0.4 Scale, scenarios and integrations (0/11 done)
+Scenarios, streaming, fault injection, scientific export formats (WFDB/EDF, OMOP), client libraries, tutorials.
+
+| Issue | Title | Area | Difficulty | Status |
+|---|---|---|---|---|
+| [#51](https://github.com/mobeloper/biodata_simulator_api/issues/51) | Scenarios: scripted episodes (YAML/JSON) such as ICU deterioration or arrhythmia onset 🧩 | engine | advanced | open |
+| [#52](https://github.com/mobeloper/biodata_simulator_api/issues/52) | API: live streaming of vitals and waveforms (SSE / WebSocket) at real sampling rates  | api | advanced | open |
+| [#53](https://github.com/mobeloper/biodata_simulator_api/issues/53) | Robustness testing: fault and edge-case injection (missing data, out-of-range values, duplicates, late and malformed messages)  | engine | intermediate | open |
+| [#54](https://github.com/mobeloper/biodata_simulator_api/issues/54) | Export: WFDB (PhysioNet) and EDF+ files for ECG/EEG/PPG  | signals | advanced | open |
+| [#55](https://github.com/mobeloper/biodata_simulator_api/issues/55) | Export: OMOP CDM tables for cohorts (OHDSI)  | export | advanced | open |
+| [#56](https://github.com/mobeloper/biodata_simulator_api/issues/56) | Export: gzip/zstd compression and Parquet options  | export | intermediate | open |
+| [#57](https://github.com/mobeloper/biodata_simulator_api/issues/57) | API: generated client libraries (Python and TypeScript) from the OpenAPI spec  | api | intermediate | open |
+| [#58](https://github.com/mobeloper/biodata_simulator_api/issues/58) | MCP: verify with real clients, document setup, and list the server in MCP registries 🌱 | mcp | beginner | open |
+| [#59](https://github.com/mobeloper/biodata_simulator_api/issues/59) | Tutorial: train and evaluate an AFib detector on exported Parquet (notebook)  | docs | intermediate | open |
+| [#60](https://github.com/mobeloper/biodata_simulator_api/issues/60) | Tutorial: test a FHIR server and an HL7 interface engine with synthetic data  | docs | intermediate | open |
+| [#61](https://github.com/mobeloper/biodata_simulator_api/issues/61) | Docs: GitHub Pages site with versioned API docs and SEO/GEO metadata  | docs | intermediate | open |
+
+### v1.0 Trust and distribution (0/10 done)
+Security hardening, published images and packages, performance evidence, clinical review process.
+
+| Issue | Title | Area | Difficulty | Status |
+|---|---|---|---|---|
+| [#14](https://github.com/mobeloper/biodata_simulator_api/issues/14) | Add Dockerfile and docker-compose 🌱 | infra | beginner | 🔧 PR #16 |
+| [#62](https://github.com/mobeloper/biodata_simulator_api/issues/62) | Security: optional API-key authentication, rate limiting, helmet and request-size limits for self-hosting  | api | intermediate | open |
+| [#63](https://github.com/mobeloper/biodata_simulator_api/issues/63) | Security: Dependabot, CodeQL and an SBOM 🌱 | security | beginner | open |
+| [#64](https://github.com/mobeloper/biodata_simulator_api/issues/64) | Distribution: publish a multi-arch Docker image to GHCR (and an npm package) on release  | infra | intermediate | open |
+| [#65](https://github.com/mobeloper/biodata_simulator_api/issues/65) | Tooling: ESLint + Prettier and a lint step in CI 🌱 | tech debt | beginner | open |
+| [#66](https://github.com/mobeloper/biodata_simulator_api/issues/66) | Tech debt: clean up the legacy controllers (dead code, error handling, validation, /v1 aliases)  | tech debt | intermediate | open |
+| [#67](https://github.com/mobeloper/biodata_simulator_api/issues/67) | Tech debt: migrate to Express 5  | tech debt | intermediate | open |
+| [#68](https://github.com/mobeloper/biodata_simulator_api/issues/68) | Testing: performance and memory limits for large cohorts and exports  | testing | intermediate | open |
+| [#69](https://github.com/mobeloper/biodata_simulator_api/issues/69) | Testing: property-based tests for physiologic bounds across all conditions, ages and seeds  | testing | intermediate | open |
+| [#70](https://github.com/mobeloper/biodata_simulator_api/issues/70) | Community: recruit clinical advisors and publish a review process 🩺 | docs | beginner | open |
+
+### Delivered earlier
+
+| Issue | Title | Area | Difficulty | Status |
+|---|---|---|---|---|
+| [#1](https://github.com/mobeloper/biodata_simulator_api/issues/1) | Add atrial fibrillation (AFib) condition profile 🌱 | conditions | - | ✅ done |
+| [#2](https://github.com/mobeloper/biodata_simulator_api/issues/2) | Add sleep apnea condition profile 🌱 | conditions | - | ✅ done |
+| [#8](https://github.com/mobeloper/biodata_simulator_api/issues/8) | Seeded ECG waveform generator  | signals | - | ✅ done |
+| [#9](https://github.com/mobeloper/biodata_simulator_api/issues/9) | Continuous glucose monitor (CGM) time series  | signals | - | ✅ done |
+| [#10](https://github.com/mobeloper/biodata_simulator_api/issues/10) | HR/HRV (RR interval) generator 🌱 | signals | - | ✅ done |
+| [#11](https://github.com/mobeloper/biodata_simulator_api/issues/11) | FHIR R4 Observation mapper for vitals  | fhir | - | ✅ done |
+| [#12](https://github.com/mobeloper/biodata_simulator_api/issues/12) | HL7 v2 ORU^R01 message formatter  | hl7 | - | ✅ done |
+| [#13](https://github.com/mobeloper/biodata_simulator_api/issues/13) | Add GitHub Actions CI (lint + tests on Node 20/22) 🌱 | - | - | ✅ done |
+
+_Last synced from GitHub: 2026-12-11. Regenerate with `npm run sync:roadmap`._
+<!-- BACKLOG:END -->
+
+## How to take part
+1. Pick an issue: start with 🌱 *good first issue* (beginner), or any *help wanted* issue that matches your skills. 🩺 *clinical-review* issues need a clinician or biomedical engineer.
+2. Comment on the issue to claim it, then follow [CONTRIBUTING.md](CONTRIBUTING.md). Large items (🧩 epics, `difficulty: advanced`) start with a short design discussion in the issue.
+3. Found a gap that is not listed? Open an issue; good ideas get a milestone.
+4. Maintainers: after changing issues or milestones, run `npm run sync:roadmap` and commit the result (`node scripts/sync-roadmap.js --check` verifies it is current).

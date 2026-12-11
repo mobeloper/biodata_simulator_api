@@ -35,13 +35,13 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Shared physiology: ECG/PPG/HRV/BP use the same beat times; respiration and SpO2 share apnea events; a patient's condition drives their signals | ✅ |
 | Cohorts: `POST /v1/cohorts` (up to 50,000 patients) as JSON with summary statistics, FHIR Bundle/NDJSON or HL7 batch | ✅ |
 | Bulk export: CSV, NDJSON, JSONL, Parquet for patients or any signal (tidy rows with label columns); JSONL `text`/`chat` styles for LLM use | ✅ |
-| FHIR R4: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ⚠️ |
-| HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ⚠️ |
+| FHIR R4: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ⚠️ official validator found 3 defects, being fixed ([#22](https://github.com/mobeloper/biodata_simulator_api/issues/22), [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23), [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24)) |
+| HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ✅ parses and validates with HAPI in CI (no formal conformance profile yet) |
 | OpenAPI 3.1 spec (`/openapi.json`) and Swagger UI (`/docs`, offline), generated from the code | ✅ |
 | MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
 | CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
-| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ⚠️ workflow written, **first CI run pending**; results may reveal real findings |
+| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ running. First run: HL7 passes (47/47 messages), FHIR fails with 3 real defects tracked in [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) |
 | Extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
 | HL7 v2 orders/results flows (ORM), more ADT events | 🗓 |
 | More conditions, labs and medications (obesity, CKD, anemia, lipids); longitudinal timelines | 🗓 |
@@ -164,7 +164,7 @@ curl "http://localhost:8080/fhir/metadata"
 - `/fhir/$generate` accepts GET query or POST JSON body: `seed`, `age`, `sex`, `condition`, `severity`, `date` (anchor timestamp, default `2026-01-01T00:00:00Z`), `signals` (comma list of `ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg`), plus the signal parameters (`durationSec`, `fs`, `rhythm`, `days`, ...).
 - Every resource carries `meta.security` = `HTEST` (test health data) and a `synthetic` tag. Patient names are placeholders.
 - Vitals and labs use LOINC and UCUM (BP as the 85354-9 panel); Conditions carry SNOMED CT and ICD-10-CM; waveforms and CGM are `valueSampledData` (period in ms, missing readings as `E`). Waveform/signal observation codes use a project-local code system because no standard code was verified for them. Steps use LOINC 55423-8.
-- Status: structure is covered by unit tests (ids, references, SampledData shape, tags). A CI job now runs it through the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)); until that job has passed on `main` treat it as **not yet validated**; that is on the roadmap.
+- Status: structure is covered by unit tests (ids, references, SampledData shape, tags). A CI job now runs it through the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)); its first run **found 3 real defects** (SpO2 profile code, duplicate resource ids, a sample URL), tracked in [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25), so until that job is green on `main` treat the output as **not yet validated**.
 
 ## HL7 v2
 ```bash
@@ -178,7 +178,7 @@ Messages are HL7 v2.5.1 ER7 (`x-application/hl7-v2+er7`, `\r` segment separators
 - **ADT:** `MSH, EVN, PID, PV1`, plus `DG1` (ICD-10-CM) for each condition (except A03).
 - **ORU^R01:** one `OBR` for vitals and labs, with `OBX` rows carrying LOINC codes, UCUM units, reference ranges (age/sex ±2 SD, or clinical cut-offs for SpO2, fasting glucose and HbA1c) and `H`/`L`/`N` flags. Each requested signal gets its own `OBR`. Waveforms are `OBX` of type `NA` (numeric array, `^`-separated) with an `NTE` giving the sampling rate; 12-lead ECG and accelerometer use the OBX sub-ID for lead/axis. Signal codes use the local coding system `L`.
 - **MLLP:** set `MLLP_PORT=2575` to start a listener (binds `127.0.0.1` unless `MLLP_HOST` is set) that ACKs every message (`AA`, or `AE` if unparseable). To push generated messages into your own interface engine or system under test: `node scripts/hl7-send.js <host> <port> <adt|oru> seed=1 condition=hypertension signals=ecg`.
-- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). A CI job now parses it with **HAPI**, the reference open-source HL7 v2 library (see [Validation](#validation-fhir-and-hl7)); until that has passed on `main`, and since no formal conformance profile is checked, treat the segment details as a good-faith baseline.
+- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). A CI job now parses it with **HAPI**, the reference open-source HL7 v2 library (see [Validation](#validation-fhir-and-hl7)); all 47 generated messages pass in CI and every negative control is rejected. That is parser/data-type validation by one library; no formal conformance profile is checked ([#36](https://github.com/mobeloper/biodata_simulator_api/issues/36)), so treat the segment details as a good-faith baseline.
 
 ## Cohorts and bulk export (CSV, NDJSON, Parquet)
 ```bash

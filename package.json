@@ -10,7 +10,8 @@
     "dev": "nodemon server.js",
     "openapi": "node scripts/write-openapi.js",
     "mcp": "node mcp/stdio.js",
-    "validate:standards": "bash validation/run.sh all"
+    "validate:standards": "bash validation/run.sh all",
+    "sync:roadmap": "node scripts/sync-roadmap.js"
   },
   "repository": {
     "type": "git",
