@@ -16,7 +16,7 @@ const fhirDir = path.join(out, "fhir"), hl7Dir = path.join(out, "hl7");
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(fhirDir, { recursive: true }); fs.mkdirSync(hl7Dir, { recursive: true });
 
-const BASE = "http://example.org/fhir";
+const BASE = "http://localhost:8080/fhir"; // the validator rejects example.org URLs
 const writeJson = (name, obj) => fs.writeFileSync(path.join(fhirDir, `${name}.json`), JSON.stringify(obj, null, 2));
 const writeHl7 = (name, er7) => fs.writeFileSync(path.join(hl7Dir, `${name}.hl7`), er7);
 // Small, valid parameters per signal (sampling-rate ranges differ), to keep files small

@@ -2,7 +2,7 @@
 
 > Open-source (AGPL-3.0), self-hosted REST API that generates realistic, reproducible, synthetic patients and biosignals (vitals, labs, conditions) for any age and sex, healthy or sick. No real patient data or PHI. Used to train/test healthcare AI models and agents, validate apps and medical devices, and test EHR/FHIR/HL7 integrations.
 
-Status: alpha. Working and unit-tested: seeded patients (10 condition profiles plus healthy), 11 biosignals (ECG incl. 12-lead and rhythms, PPG, HRV, BP, respiration, SpO2, CGM, accelerometer, steps, EEG), cohorts (`POST /v1/cohorts`), bulk export (CSV, NDJSON, JSONL, Parquet), OpenAPI 3.1 + Swagger UI, MCP server. External validation in CI: HL7 v2.5.1 output passes HAPI; FHIR R4 output is being fixed after the official HL7 FHIR Validator found 3 defects. The full backlog is in ROADMAP.md and the GitHub issues (milestones v0.2-v1.0). Planned: scenarios, live streaming, fault injection, more conditions/labs, published Docker image.
+Status: alpha. Working and unit-tested: seeded patients (10 condition profiles plus healthy), 11 biosignals (ECG incl. 12-lead and rhythms, PPG, HRV, BP, respiration, SpO2, CGM, accelerometer, steps, EEG), cohorts (`POST /v1/cohorts`), bulk export (CSV, NDJSON, JSONL, Parquet), OpenAPI 3.1 + Swagger UI, MCP server. External validation in CI: HL7 v2.5.1 output passes HAPI; FHIR R4 output is checked by the official HL7 FHIR Validator in CI (its first run found 3 defects, now fixed in code; see the live status badge in README.md). The full backlog is in ROADMAP.md and the GitHub issues (milestones v0.2-v1.0). Planned: scenarios, live streaming, fault injection, more conditions/labs, published Docker image.
 
 ## Docs
 - [README](README.md): quickstart, endpoints, roadmap

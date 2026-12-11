@@ -98,3 +98,23 @@ test("$generate returns JSON by default and NDJSON only when asked", () => {
   assert.match(run({ seed: 1 }, "application/fhir+ndjson").type, /ndjson/);
   assert.match(run({ seed: 1, _format: "ndjson" }, "*/*").type, /ndjson/);
 });
+
+test("SpO2 carries LOINC 2708-6 (required by the FHIR oxygensat profile) plus 59408-5", () => {
+  const spo2 = resources(bundle()).find((o) => o.id === `${resources(bundle())[0].id}-spo2`);
+  assert.deepEqual(spo2.code.coding.map((c) => c.code), ["2708-6", "59408-5"]);
+  assert.ok(spo2.meta.profile.includes("http://hl7.org/fhir/StructureDefinition/oxygensat"));
+});
+
+test("no duplicate ids or fullUrls for any combination of signals, including bp and spo2 (bdl-7)", () => {
+  const all = "ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg";
+  for (const signals of [all, "bp", "spo2", "bp,spo2", "steps"]) {
+    const b = bundle({ signals, durationSec: 5, days: 2 });
+    const urls = b.entry.map((e) => e.fullUrl), ids = b.entry.map((e) => `${e.resource.resourceType}/${e.resource.id}`);
+    assert.equal(new Set(urls).size, urls.length, `duplicate fullUrl for signals=${signals}`);
+    assert.equal(new Set(ids).size, ids.length, `duplicate id for signals=${signals}`);
+    b.entry.forEach((e) => assert.match(e.resource.id, /^[A-Za-z0-9\-.]{1,64}$/));
+  }
+  // vitals keep their ids; signals are namespaced
+  const r = resources(bundle({ signals: "bp,spo2" }));
+  assert.ok(r.some((x) => x.id.endsWith("-sig-bp")) && r.some((x) => x.id.endsWith("-bp") && !x.id.includes("-sig-")));
+});

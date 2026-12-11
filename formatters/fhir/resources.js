@@ -56,7 +56,7 @@ export function vitalObservations(patient, { anchorDate }) {
     out.push({
       ...common, id: `${patient.id}-${name}`, meta: syntheticMeta(VITAL_PROFILE[name]),
       category: cat(LAB.has(name) ? "laboratory" : "vital-signs"),
-      code: { coding: [{ system: SYS.loinc, code: o.loinc, display: DISPLAY[name] }] },
+      code: { coding: [...(name === "spo2" ? [{ system: SYS.loinc, code: "2708-6", display: "Oxygen saturation in Arterial blood" }] : []), { system: SYS.loinc, code: o.loinc, display: DISPLAY[name] }] },
       valueQuantity: quantity(o.value, o.unit),
     });
   }
@@ -90,7 +90,7 @@ const metricComp = (name, value, unit) => comp(`metric-${name}`, name, { valueQu
 /** Convert a registry signal result into Observation(s). */
 export function signalObservations(name, r, patient, { anchorDate }) {
   const base = { resourceType: "Observation", status: "final", subject: ref(patient), category: [{ coding: [{ system: SYS.obsCategory, code: "exam" }] }], meta: syntheticMeta() };
-  const id = (s) => `${patient.id}-${s}`;
+  const id = (s) => `${patient.id}-sig-${s}`; // own namespace: the vitals use `${patient.id}-bp`, `-spo2`, ...
   const t0 = anchorDate;
 
   if (name === "steps") {
