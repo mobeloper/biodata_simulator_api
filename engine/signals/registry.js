@@ -49,7 +49,7 @@ export function runSignal(name, q = {}, { seed, patient } = {}) {
     case "accel": opts = { ...common, activity: q.activity, age: num(q.age) }; break;
     case "steps": opts = { seed, days: num(q.days), age: num(q.age), activityLevel: q.activityLevel }; break;
     case "eeg": opts = { ...common, state: q.state, age: num(q.age) }; break;
-    case "cgm": opts = { seed, condition: q.cgmCondition ?? (CGM_CONDITIONS.includes(q.condition) ? q.condition : undefined), days: num(q.days), intervalMin: num(q.intervalMin), noise: num(q.noise), dropoutRate: num(q.dropoutRate), fastingMgdl: num(q.fastingMgdl) }; break;
+    case "cgm": opts = { seed, condition: q.cgmCondition ?? [patient?.conditions[0]?.code, q.condition].find((c) => CGM_CONDITIONS.includes(c)), days: num(q.days), intervalMin: num(q.intervalMin), noise: num(q.noise), dropoutRate: num(q.dropoutRate), fastingMgdl: num(q.fastingMgdl) }; break;
   }
   if (name === "ecg12") delete opts.lead;
   return { seed, patient, result: sig.gen(clean(opts)) };

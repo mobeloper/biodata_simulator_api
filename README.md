@@ -37,7 +37,7 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | EEG band activity (eyes open/closed, drowsy, N1-N3, REM, 3 Hz spike-wave) with band-power metrics | ✅ |
 | FHIR R4 output: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ✅ |
 | HL7 v2.5.1 messages: ADT (A01/A03/A04/A08) and ORU^R01 (vitals, labs, waveforms as NA), MLLP listener + sender | ✅ |
-| CSV / Parquet output | planned |
+| Cohorts and bulk export: CSV, NDJSON and Parquet of patients or any signal with ground-truth label columns | ✅ |
 | Cohorts, streaming, fault injection | planned |
 
 ## Architecture
@@ -100,7 +100,8 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [ ] FHIR: Encounter, MedicationStatement, DiagnosticReport, Device, bulk `$export`, official HL7 validator in CI
 - [x] **HL7 v2** ADT and ORU messages incl. MLLP listener/sender
 - [ ] HL7 v2: ORM/ORU orders and results flows, more ADT events, conformance profile validation
-- [ ] Cohort generation (N patients, NDJSON/CSV/Parquet), streaming, fault injection
+- [x] Cohort generation (up to 50,000 patients) and CSV/NDJSON/Parquet export
+- [ ] Scenarios, live streaming (SSE/WebSocket), fault injection, `POST /v1/cohorts` as FHIR/HL7 bulk
 - [ ] OpenAPI docs, Docker image, CI, MCP server for AI agents
 
 ## Standards & compliance
@@ -162,3 +163,17 @@ Messages are HL7 v2.5.1 ER7 (`x-application/hl7-v2+er7`, `\r` segment separators
 - **ORU^R01:** one `OBR` for vitals and labs, with `OBX` rows carrying LOINC codes, UCUM units, reference ranges (age/sex ±2 SD, or clinical cut-offs for SpO2, fasting glucose and HbA1c) and `H`/`L`/`N` flags. Each requested signal gets its own `OBR`. Waveforms are `OBX` of type `NA` (numeric array, `^`-separated) with an `NTE` giving the sampling rate; 12-lead ECG and accelerometer use the OBX sub-ID for lead/axis. Signal codes use the local coding system `L`.
 - **MLLP:** set `MLLP_PORT=2575` to start a listener (binds `127.0.0.1` unless `MLLP_HOST` is set) that ACKs every message (`AA`, or `AE` if unparseable). To push generated messages into your own interface engine or system under test: `node scripts/hl7-send.js <host> <port> <adt|oru> seed=1 condition=hypertension signals=ecg`.
 - **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). It has **not been validated against a formal HL7 conformance profile or an external parser** such as HAPI, so treat the segment details as a good-faith baseline.
+
+## Cohorts and bulk export (CSV, NDJSON, Parquet)
+```bash
+# 10,000 patients, 40-70 y, 60% female, 20% type 2 diabetes + 30% hypertension, as Parquet for pandas/Spark/DuckDB
+curl -o patients.parquet "http://localhost:8080/v1/export/patients?n=10000&seed=7&ageMin=40&ageMax=70&femalePct=60&mix=type2_diabetes:0.2,hypertension:0.3&format=parquet"
+# one signal for every patient in the cohort, tidy long format with ground-truth labels
+curl -o ecg.csv "http://localhost:8080/v1/export/signals/ecg?n=100&durationSec=10&fs=250&mix=afib:0.5&format=csv"
+curl "http://localhost:8080/v1/export"   # formats, signals, parameters, row limits
+```
+- **Formats:** `csv` (RFC 4180, CRLF, empty cell = missing), `ndjson` (one object per line, `null` = missing), `parquet` (typed columns, nulls preserved). CSV and NDJSON stream; Parquet is built in memory.
+- **Cohort parameters:** `n` (1–50,000), `seed`, `ageMin`, `ageMax`, `femalePct`, `mix=condition:fraction,...` (rest are healthy), `severity` (otherwise a mild/moderate/severe mix). Patient `i` uses seed `<seed>-<i>`, so a larger `n` extends a smaller cohort. Each patient's condition drives their signals (AFib rhythm, apnea, CGM profile).
+- **Signals:** `/v1/export/signals/{ecg,ecg12,ppg,bp,resp,spo2,cgm,accel,eeg,hrv,steps}` plus the usual signal parameters. Rows are one per sample with label columns for supervised learning: `r_peak` and `beat_type` (ECG), `systolic_peak` (PPG/BP), `breath_start` and `apnea` (respiration/SpO2), `meal_carbs_g` (CGM), `step` (accelerometer), `event` (EEG). 12-lead ECG has a `lead` column.
+- **Limits:** about 5 million rows for CSV/NDJSON and 2 million for Parquet per request; larger requests get a 400 asking you to reduce `n`, `durationSec` or `fs`. Every response carries `X-Synthetic-Data: true`.
+- **Verified:** Parquet output was read back with `pyarrow` as well as with the JS reader used in the tests.

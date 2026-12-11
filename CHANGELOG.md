@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Seeded deterministic engine (`engine/`), age/sex reference vitals, condition profiles
+- Cohorts and CSV/NDJSON/Parquet bulk export (`/v1/export/*`)
 - HL7 v2.5.1 ADT/ORU messages, MLLP listener and send script
 - FHIR R4 output (`/fhir/$generate`, `/fhir/Patient`, `/fhir/metadata`)
 - Signals API: ECG (12-lead, 7 rhythms), PPG, HRV, BP waveform, CGM, respiration, SpO2, accelerometer/steps, EEG; AFib and sleep-apnea profiles
