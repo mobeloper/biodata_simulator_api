@@ -38,11 +38,30 @@ jobs:
       - name: Validate (structure and profiles; no terminology server)
         run: bash validation/run.sh fhir
       - name: Terminology check (informational; LOINC/SNOMED/ICD via tx.fhir.org)
+        id: tx
+        # Not blocking yet (tracked in #27). continue-on-error alone would hide a failure behind a green check,
+        # so the next step reports the real outcome as an annotation and in the job summary.
         continue-on-error: true
         env:
           FHIR_TX: https://tx.fhir.org/r4
           VALIDATION_OUT: validation/.out-tx
         run: bash validation/run.sh fhir
+      - name: Report terminology outcome
+        if: always()
+        env:
+          TX_OUTCOME: ${{ steps.tx.outcome }}
+        run: |
+          if [ "$TX_OUTCOME" = "success" ]; then
+            echo "### FHIR terminology check: passed" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$TX_OUTCOME" != "failure" ]; then
+            echo "### FHIR terminology check: not run (${TX_OUTCOME}); an earlier blocking step failed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=FHIR terminology check found problems (not blocking)::The structure and profile validation passed, but the informational tx.fhir.org check reported display-name or code issues. See the fhir-validation-report artifact and issue #27."
+            {
+              echo "### FHIR terminology check: FAILED (informational, does not fail the workflow)"
+              echo "The blocking structure and profile validation passed. The terminology server reported wrong display names or codes; details are in the \`fhir-validation-report\` artifact. Tracked in #27."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

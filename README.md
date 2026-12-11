@@ -37,13 +37,13 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Shared physiology: ECG/PPG/HRV/BP use the same beat times; respiration and SpO2 share apnea events; a patient's condition drives their signals | ✅ |
 | Cohorts: `POST /v1/cohorts` (up to 50,000 patients) as JSON with summary statistics, FHIR Bundle/NDJSON or HL7 batch | ✅ |
 | Bulk export: CSV, NDJSON, JSONL, Parquet for patients or any signal (tidy rows with label columns); JSONL `text`/`chat` styles for LLM use | ✅ |
-| FHIR R4: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ⚠️ checked by the official validator in CI (live badge above); its first run found 3 defects ([#22](https://github.com/mobeloper/biodata_simulator_api/issues/22), [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23), [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24)), now fixed in code, awaiting the next green run |
+| FHIR R4: Patient, Condition (SNOMED + ICD-10-CM), vitals/labs (LOINC, UCUM), waveforms as SampledData, Bundle, NDJSON, CapabilityStatement | ✅ passes the official HL7 FHIR Validator (structure and profiles) in CI; condition display names still fail the informational terminology check ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)) |
 | HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ✅ parses and validates with HAPI in CI (no formal conformance profile yet) |
 | OpenAPI 3.1 spec (`/openapi.json`) and Swagger UI (`/docs`, offline), generated from the code | ✅ |
 | MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
 | CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
-| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ running on every push (live badge above). HL7: 47/47 messages pass. FHIR: first run found 3 defects, fixed in code, see [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) |
+| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ both blocking checks green (live badge above): FHIR 27 resources/bundles with 0 errors, HL7 47/47 messages, all 6 negative controls rejected. The informational terminology check still fails ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)) |
 | Extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
 | HL7 v2 orders/results flows (ORM), more ADT events | 🗓 |
 | More conditions, labs and medications (obesity, CKD, anemia, lipids); longitudinal timelines | 🗓 |
@@ -53,13 +53,137 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Published Docker image; client libraries generated from the OpenAPI spec | 🗓 |
 
 ## Architecture
+The design is deliberately layered: thin **interfaces** call **formatters** and the **engine** directly, the engine is pure and seeded (same seed and parameters always give the same output, no I/O), and formatters only translate engine results into a standard or file format.
+
+### System overview
+```mermaid
+flowchart TB
+    subgraph CLIENTS["Who uses it"]
+        direction LR
+        REST["REST clients<br/>apps, scripts, CI"]
+        AGENTS["AI agents<br/>Claude, Cursor, custom"]
+        ENGINES["HL7 interface engines<br/>and EHR integrations"]
+        BROWSER["Browser"]
+    end
+
+    subgraph IFACE["Interfaces"]
+        direction LR
+        API["Express REST API<br/>server.js, routes/, controllers/"]
+        MCP["MCP server<br/>stdio or POST /mcp<br/>7 tools, 3 resources"]
+        MLLP["MLLP listener<br/>optional, MLLP_PORT"]
+        DOCS["Swagger UI and OpenAPI 3.1<br/>/docs, /openapi.json"]
+    end
+
+    subgraph FORMATS["formatters/  (how data leaves)"]
+        direction LR
+        FHIR["FHIR R4<br/>Bundles, NDJSON"]
+        HL7["HL7 v2.5.1<br/>ADT, ORU, batches, ACKs"]
+        EXPORT["Bulk export<br/>CSV, NDJSON, JSONL, Parquet"]
+    end
+
+    subgraph ENGINE["engine/  (pure functions, seeded, no I/O)"]
+        direction LR
+        COHORT["Cohorts<br/>N patients, mix of conditions"]
+        PATIENT["Patients<br/>vitals, labs, traits"]
+        SIGNALS["Signals registry<br/>11 generators"]
+        CORE["Core models<br/>seeded RNG, age and sex<br/>reference ranges, condition profiles"]
+    end
+
+    REST --> API
+    BROWSER --> DOCS
+    AGENTS --> MCP
+    ENGINES <--> MLLP
+
+    API --> FHIR
+    API --> HL7
+    API --> EXPORT
+    API --> COHORT
+    API --> PATIENT
+    API --> SIGNALS
+    MCP --> FHIR
+    MCP --> HL7
+    MCP --> EXPORT
+    MCP --> COHORT
+    MCP --> PATIENT
+    MCP --> SIGNALS
+    MLLP --> HL7
+
+    FHIR --> ENGINE
+    HL7 --> ENGINE
+    EXPORT --> ENGINE
+
+    COHORT --> PATIENT
+    SIGNALS -. "rhythm, apnea,<br/>baselines" .-> PATIENT
+    PATIENT --> CORE
+    SIGNALS --> CORE
+    ENGINE -. "enums generate the spec" .-> DOCS
+
+    classDef box fill:#f6f8fa,stroke:#57606a,color:#1f2328
+    classDef out fill:#ddf4ff,stroke:#0969da,color:#1f2328
+    classDef core fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+    class REST,AGENTS,ENGINES,BROWSER,API,MCP,MLLP,DOCS box
+    class FHIR,HL7,EXPORT out
+    class COHORT,PATIENT,SIGNALS,CORE core
 ```
-request ──► routes ──► controllers ──► engine/  (seeded rng → reference ranges → condition shifts → signals, cohorts)
-                                          ├──► formatters/fhir     FHIR R4 Bundles, NDJSON
-                                          ├──► formatters/hl7v2    ADT / ORU messages, batches, MLLP
-                                          └──► formatters/export   CSV / NDJSON / JSONL / Parquet
-MCP clients ──► mcp/ ─────────────────────► engine/ + formatters/   (calls them directly, no HTTP hop)
+
+### Shared physiology
+Signals are not generated independently. Related signals share one underlying model, so they stay consistent with each other and with the patient's condition: the ECG, PPG, HRV and blood-pressure waveforms use the **same beat times** (an ectopic beat is weak in all of them); respiration and SpO2 share the **same apnea events** (a desaturation follows each one); the accelerometer and step counts share the **same step events**.
+```mermaid
+flowchart LR
+    PATIENT["Patient<br/>age, sex, condition, traits"]
+
+    PATIENT -->|"rhythm, heart rate"| BEATS["Beat times<br/>sinus, AFib, VT, PVC, PAC"]
+    PATIENT -->|"apnea index"| BREATH["Breathing model<br/>breaths and apnea events"]
+    PATIENT -.->|"age, when given"| ACTIVITY["Activity timeline<br/>rest, walk, run"]
+    PATIENT -->|"diabetes profile"| GLUCOSE["Glucose model<br/>meals, insulin, sensor lag"]
+    STATE["Chosen brain state<br/>eyes closed, N1-N3, REM, seizure"] --> EEG["EEG bands"]
+
+    BEATS --> ECG["ECG and 12-lead ECG"]
+    BEATS --> PPG
+    BEATS --> HRV
+    BEATS --> BP["Blood pressure waveform"]
+    BREATH --> RESP["Respiration"]
+    BREATH --> SPO2["SpO2"]
+    ACTIVITY --> ACCEL["Accelerometer"]
+    ACTIVITY --> STEPS["Steps"]
+    GLUCOSE --> CGM["CGM"]
+
+    classDef model fill:#fff8c5,stroke:#9a6700,color:#1f2328
+    classDef signal fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+    class BEATS,BREATH,ACTIVITY,GLUCOSE model
+    class ECG,PPG,HRV,BP,RESP,SPO2,ACCEL,STEPS,CGM,EEG signal
 ```
+
+### One request, end to end
+How a FHIR request flows through the layers (the HL7, export, cohort and MCP paths work the same way, with a different formatter):
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant API as Express route and controller
+    participant Fmt as FHIR formatter
+    participant Eng as Engine
+    Client->>API: GET /fhir/$generate?seed=1&condition=afib&signals=ecg
+    API->>Fmt: patientBundle(params)
+    Fmt->>Eng: generatePatient(seed, age, sex, condition)
+    Eng-->>Fmt: patient with vitals and traits
+    Fmt->>Eng: runSignal("ecg", params, patient)
+    Note over Eng: Traits give rhythm afib and heart rate.<br/>Same seed always gives the same samples.
+    Eng-->>Fmt: samples and labels
+    Fmt-->>API: Bundle with Patient, Condition, vitals, ECG as SampledData
+    API-->>Client: 200 application/fhir+json
+```
+
+### Where things live
+| Path | Role |
+|---|---|
+| `server.js`, `routes/`, `controllers/` | Express REST API; the legacy Metriport proxy routes are optional |
+| `engine/` | Seeded models: patients, cohorts, condition profiles, reference ranges, 11 signal generators (`engine/signals/`) |
+| `formatters/fhir`, `formatters/hl7v2`, `formatters/export` | FHIR R4, HL7 v2.5.1 (incl. MLLP) and CSV/NDJSON/JSONL/Parquet output |
+| `mcp/` | MCP server for AI agents (stdio, optional Streamable HTTP) |
+| `openapi/` | OpenAPI 3.1 spec generated from the code, served at `/openapi.json` and `/docs` |
+| `validation/` | External validators (official FHIR Validator, HAPI) and negative controls, run in CI |
+| `scripts/`, `test/` | HL7 sender, OpenAPI and roadmap generators; `node:test` suites |
 
 ## How it compares
 | | Biodata Simulator | Synthea | Real datasets (e.g. MIMIC) |
@@ -131,11 +255,8 @@ Synthetic by construction: no real patient data is used or required. The project
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome — especially clinicians reviewing reference ranges, and new condition profiles (see `engine/conditions.js`), signal generators and FHIR/HL7 mappers. Open an issue or PR; add tests under `test/`.
 
-## Project layout
-- `engine/` — pure, seeded generation logic (`rng`, `reference`, `conditions`, `patient`)
-- `controllers/`, `routes/`, `server.js` — Express API
-- `healthdata/` — legacy static fixtures
-- `functions/` — Firebase webhook function (Metriport)
+## Legacy and auxiliary code
+The main layout is in [Architecture](#architecture). Not shown there: `healthdata/` and `utils/` (the original static fixtures and random-number helpers behind `/health/mock/v1`, superseded by `engine/`) and `functions/` (a standalone Firebase Cloud Function acting as a Metriport webhook receiver).
 
 ## License
 [GNU AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users.
@@ -166,7 +287,7 @@ curl "http://localhost:8080/fhir/metadata"
 - `/fhir/$generate` accepts GET query or POST JSON body: `seed`, `age`, `sex`, `condition`, `severity`, `date` (anchor timestamp, default `2026-01-01T00:00:00Z`), `signals` (comma list of `ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg`), plus the signal parameters (`durationSec`, `fs`, `rhythm`, `days`, ...).
 - Every resource carries `meta.security` = `HTEST` (test health data) and a `synthetic` tag. Patient names are placeholders.
 - Vitals and labs use LOINC and UCUM (BP as the 85354-9 panel); Conditions carry SNOMED CT and ICD-10-CM; waveforms and CGM are `valueSampledData` (period in ms, missing readings as `E`). Waveform/signal observation codes use a project-local code system because no standard code was verified for them. Steps use LOINC 55423-8.
-- Status: structure is covered by unit tests (ids, references, SampledData shape, tags). A CI job now runs it through the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)); the **live badge at the top** shows whether it currently passes. Its first run found 3 real defects (the SpO2 profile code, duplicate resource ids when requesting `bp`/`spo2` signals, and a sample URL); all three are fixed in code and covered by unit tests, and [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) tracks confirming a green run. No terminology validation is blocking yet ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)), and waveform observations use a project-local code system ([#26](https://github.com/mobeloper/biodata_simulator_api/issues/26), [#28](https://github.com/mobeloper/biodata_simulator_api/issues/28)).
+- Status: covered by unit tests (ids, references, SampledData shape, tags) and, in CI, by the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)): 0 errors on all 27 generated resources and bundles (every condition, all 11 signals, cohort, searchset, CapabilityStatement, OperationDefinition). The validator's first run found 3 real defects, which were fixed ([#22](https://github.com/mobeloper/biodata_simulator_api/issues/22), [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23), [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24)). What this does **not** cover yet: the informational terminology check against `tx.fhir.org` still fails on display names for ICD-10-CM/SNOMED codes ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)), and waveform observations use a project-local code system ([#26](https://github.com/mobeloper/biodata_simulator_api/issues/26), [#28](https://github.com/mobeloper/biodata_simulator_api/issues/28)). Best-practice warnings remain (no `performer`, no narrative: [#30](https://github.com/mobeloper/biodata_simulator_api/issues/30), [#32](https://github.com/mobeloper/biodata_simulator_api/issues/32)). The live badge at the top shows the current result.
 
 ## HL7 v2
 ```bash
@@ -255,8 +376,8 @@ Generated output is checked by external tools, not just by this project's own te
 ```bash
 bash validation/run.sh all      # or: fhir | hl7     (npm run validate:standards)
 ```
-- **FHIR R4:** the official [HL7 FHIR Validator](https://github.com/hapifhir/org.hl7.fhir.core) (`validator_cli.jar` 7.0.6, pinned and verified against a SHA-256 before it runs) checks about 27 generated resources and bundles: every condition profile, all 11 signals, a cohort bundle, a searchset, the CapabilityStatement and the OperationDefinition. It validates structure and the FHIR vital-sign profiles. By default no terminology server is used; a second, non-blocking CI step also checks LOINC/SNOMED/ICD-10 codes against `tx.fhir.org`.
-- **HL7 v2.5.1:** [HAPI](https://hapifhir.github.io/hapi-hl7v2/) 2.6.0 parses about 47 generated messages (ADT A01/A03/A04/A08 and ORU^R01 with every signal) with its default validation rules (data-type formats such as TS, DT, NM, SI) and the v2.5.1 message model, and checks the version, processing id `T`, structure name and that each message re-encodes. HAPI is the reference open-source library; HL7 International publishes no official command-line validator for v2 messages, and **no formal conformance profile is checked**.
+- **FHIR R4:** the official [HL7 FHIR Validator](https://github.com/hapifhir/org.hl7.fhir.core) (`validator_cli.jar` 7.0.6, pinned and verified against a SHA-256 before it runs) checks all 27 generated resources and bundles: every condition profile, all 11 signals, a cohort bundle, a searchset, the CapabilityStatement and the OperationDefinition. It validates structure and the FHIR vital-sign profiles. By default no terminology server is used; a second, non-blocking CI step also checks LOINC/SNOMED/ICD-10 codes against `tx.fhir.org`.
+- **HL7 v2.5.1:** [HAPI](https://hapifhir.github.io/hapi-hl7v2/) 2.6.0 parses all 47 generated messages (ADT A01/A03/A04/A08 and ORU^R01 with every signal) with its default validation rules (data-type formats such as TS, DT, NM, SI) and the v2.5.1 message model, and checks the version, processing id `T`, structure name and that each message re-encodes. HAPI is the reference open-source library; HL7 International publishes no official command-line validator for v2 messages, and **no formal conformance profile is checked**.
 - **Negative controls:** both validators are also run on deliberately broken inputs (`validation/negative/`) and the job fails if any is accepted, because a validator that accepts everything proves nothing.
-- **Current result:** see the live badge at the top of this README or the [workflow runs](https://github.com/mobeloper/biodata_simulator_api/actions/workflows/validate-standards.yml). Findings from the first run are tracked in [#22](https://github.com/mobeloper/biodata_simulator_api/issues/22)–[#25](https://github.com/mobeloper/biodata_simulator_api/issues/25).
+- **Current result** (live: the badge at the top, or the [workflow runs](https://github.com/mobeloper/biodata_simulator_api/actions/workflows/validate-standards.yml)): the two **blocking** checks pass: FHIR (27 resources/bundles, 0 errors, no terminology server) and HL7 (47/47 messages). All 6 negative controls (2 FHIR, 4 HL7) are rejected. The **informational** terminology step (`FHIR_TX=https://tx.fhir.org/r4`) currently **fails** on display names ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)); it does not fail the workflow, but it now raises a warning annotation and a job-summary note so a green badge cannot hide it. The first run's findings (#22, #23, #24) were fixed; [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) tracks making the checks required on pull requests.
 - **Needs** Node, Java 17+ and (for HL7) Maven; the first FHIR run downloads about 195 MB into `validation/.cache`.

@@ -1,8 +1,10 @@
 # Changelog
 
 ## Unreleased
+- CI: the informational FHIR terminology step now raises a warning annotation and job-summary note when it fails (it is `continue-on-error`, which previously hid failures behind a green check). First terminology result: wrong display names for 10 ICD-10-CM codes and 2 SNOMED codes (#27)
+- Validation status (run on `main`): official FHIR Validator 0 errors on 27 resources/bundles; HAPI accepts 47/47 HL7 messages; 6/6 negative controls rejected
 - Fix (found by the official FHIR validator): SpO2 Observations now carry LOINC 2708-6 (required by the `oxygensat` profile); signal Observation ids are namespaced `-sig-<name>` so `signals=bp|spo2` no longer collides with the vitals (bdl-7); validation samples no longer use `example.org`. Closes #22, #23, #24
-- README: live CI and validation badges replace hand-written "not yet validated" claims
+- README: live CI and validation badges replace hand-written "not yet validated" claims; architecture shown as Mermaid diagrams (system overview, shared physiology, request sequence)
 - Roadmap: 49 new issues in 4 milestones (v0.2-v1.0) with area/difficulty labels; `ROADMAP.md` backlog tables are generated from GitHub (`npm run sync:roadmap`). First external validation run: HAPI accepts all HL7 messages; the FHIR validator found 3 defects (#22, #23, #24)
 - CI: external validation of generated output with the official HL7 FHIR Validator (pinned, SHA-256 verified) and HAPI for HL7 v2.5.1, plus negative controls (`validation/`, `.github/workflows/validate-standards.yml`, `npm run validate:standards`)
 - Security: removed unused `mongoose`, `save`, `body-parser`; `express` 4.22.3; transitive `axios`/`form-data`/`follow-redirects` fixed by removing the dead Metriport dependency; `nodemon` 3.1.11 (dev). `npm audit`: 0 vulnerabilities (was 27: 3 critical, 7 high)
