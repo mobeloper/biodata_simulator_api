@@ -308,3 +308,23 @@ export function getPatient(req, res) {
         res.status(400).json({ message: error.message });
     }
 }
+
+// GET /v1/signals/ecg?seed=&hr=&fs=&durationSec=&rhythm=sinus|afib&noise=
+// If hr is omitted and age/sex/condition are given, HR comes from the generated patient.
+import { generateEcg } from "../engine/signals/ecg.js";
+export function getEcg(req, res) {
+    try {
+        const q = req.query;
+        const num = (v) => (v !== undefined ? Number(v) : undefined);
+        const seed = q.seed ?? Date.now();
+        let hr = num(q.hr);
+        if (hr === undefined && (q.age || q.sex || q.condition)) {
+            hr = generatePatient({ seed, age: num(q.age), sex: q.sex, condition: q.condition, severity: q.severity }).vitals.heartRate.value;
+        }
+        const opts = { seed, hr, fs: num(q.fs), durationSec: num(q.durationSec), rhythm: q.rhythm, noise: num(q.noise) };
+        Object.keys(opts).forEach((k) => opts[k] === undefined && delete opts[k]);
+        res.status(200).json(generateEcg(opts));
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+}
