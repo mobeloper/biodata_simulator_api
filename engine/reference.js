@@ -21,5 +21,8 @@ export function reference({ age, sex }) {
     temperature: { mean: 36.8, sd: 0.25, unit: "Cel", loinc: "8310-5" },
     glucoseFasting: { mean: 90 + Math.max(0, age - 30) * 0.2, sd: 8, unit: "mg/dL", loinc: "1558-6" },
     hba1c: { mean: 5.2 + Math.max(0, age - 30) * 0.005, sd: 0.25, unit: "%", loinc: "4548-4" },
+    ldl: { mean: age < 18 ? 90 : 105 + Math.max(0, age - 30) * 0.3, sd: 25, unit: "mg/dL", loinc: "13457-7" },
+    hdl: { mean: age < 18 ? 55 : (female ? 58 : 48), sd: 12, unit: "mg/dL", loinc: "2085-9" },
+    triglycerides: { mean: age < 18 ? 75 : (female ? 100 : 115) + Math.max(0, age - 30) * 0.4, sd: 35, unit: "mg/dL", loinc: "2571-8" },
   };
 }
