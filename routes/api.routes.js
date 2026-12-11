@@ -1,6 +1,6 @@
 import Router from "express-promise-router";
 
-import {allDummy, authLogin, getActivity, getSleep, receiveHealthDataFromMetriport, authUserInfo, getPatient, getEcg, getPpg, getHrv} from "../controllers/health.controller.js"
+import {allDummy, authLogin, getActivity, getSleep, receiveHealthDataFromMetriport, authUserInfo, getPatient, getEcg, getEcg12, getPpg, getHrv, getCgm, getResp, getSpo2} from "../controllers/health.controller.js"
 
 const router = Router();
 
@@ -10,6 +10,10 @@ export default app => {
     router.get("/v1/signals/ecg",getEcg);
     router.get("/v1/signals/ppg",getPpg);
     router.get("/v1/signals/hrv",getHrv);
+    router.get("/v1/signals/ecg12",getEcg12);
+    router.get("/v1/signals/cgm",getCgm);
+    router.get("/v1/signals/resp",getResp);
+    router.get("/v1/signals/spo2",getSpo2);
     router.get("/auth/login/v1",authLogin);
     router.get("/auth/userInfo/v1",authUserInfo);
     

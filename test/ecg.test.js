@@ -79,3 +79,22 @@ test("PPG is deterministic and validates rhythm", () => {
   assert.deepEqual(generatePpg({ seed: 2 }), generatePpg({ seed: 2 }));
   assert.throws(() => generatePpg({ rhythm: "nope" }), RangeError);
 });
+
+import { generateEcg12 } from "../engine/signals/ecg12.js";
+import { generatePatient } from "../engine/patient.js";
+
+test("12-lead: same beats in every lead, V1 has deep S, aVR is inverted vs II", () => {
+  const e = generateEcg12({ seed: 1, durationSec: 5, fs: 250, noise: 0 });
+  assert.equal(Object.keys(e.leads).length, 12);
+  assert.equal(e.leads.II.length, 1250);
+  const R = e.labels.rPeaks[1];
+  assert.ok(e.leads.II[R] > 0.6 && e.leads.aVR[R] < -0.3);
+  assert.ok(Math.min(...e.leads.V1) < -0.4 && Math.max(...e.leads.V1) < 0.5);
+  assert.deepEqual(generateEcg12({ seed: 1, durationSec: 5 }), generateEcg12({ seed: 1, durationSec: 5 }));
+});
+
+test("AFib and sleep apnea conditions carry traits for signal generators", () => {
+  assert.equal(generatePatient({ seed: 1, condition: "afib", age: 70 }).traits.rhythm, "afib");
+  assert.ok(generatePatient({ seed: 1, condition: "sleep_apnea", severity: "severe", age: 50 }).traits.apneaIndex > 25);
+  assert.deepEqual(generatePatient({ seed: 1 }).traits, {});
+});

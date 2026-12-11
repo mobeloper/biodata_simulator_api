@@ -36,5 +36,11 @@ export function generatePatient({ seed = 1, age, sex, condition = "healthy", sev
     demographics: { age, sex },
     conditions: condition === "healthy" ? [] : [{ code: condition, label: c.label, icd10: c.icd10, snomed: c.snomed, severity }],
     vitals,
+    traits: scaleTraits(c.traits, k),
   };
+}
+
+// Condition traits drive signal generators (rhythm, apnea index); numeric traits scale with severity.
+function scaleTraits(traits = {}, k) {
+  return Object.fromEntries(Object.entries(traits).map(([n, v]) => [n, typeof v === "number" ? Math.round(v * k * 10) / 10 : v]));
 }

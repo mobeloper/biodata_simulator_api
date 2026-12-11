@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Seeded deterministic engine (`engine/`), age/sex reference vitals, condition profiles
+- Signals API: ECG (12-lead, 7 rhythms), PPG, HRV, CGM, respiration, SpO2; AFib and sleep-apnea profiles
 - `GET /v1/patients`
 - Metriport proxy routes now require `METRIPORT_API_KEY` (see `.env.sample`)
 - License changed to AGPL-3.0-or-later
