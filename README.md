@@ -55,6 +55,8 @@ npm start            # http://localhost:8080
 npm test
 ```
 
+Or with Docker: `docker compose up --build` (health check at `/healthz`). Use `npm run dev` for auto-reload.
+
 ```bash
 curl "http://localhost:8080/v1/patients?seed=1&age=60&sex=female&condition=type2_diabetes&severity=moderate"
 ```

@@ -50,6 +50,8 @@ mountRoutes(app);
 // });
 
 
+app.get("/healthz", (req, res) => res.json({ status: "ok" }));
+
 //Default route
 app.get("/", (req, res) => {
   res.json({ message: "Simpl Healthcare Health and Medical Data Simulator" });
