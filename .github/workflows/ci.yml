@@ -17,3 +17,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: openapi.json is up to date
+        run: npm run openapi && git diff --exit-code openapi.json

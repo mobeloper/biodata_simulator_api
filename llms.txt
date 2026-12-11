@@ -9,6 +9,7 @@ Status: early development. Implemented: seeded engine, age/sex reference vitals,
 - [FAQ](docs/FAQ.md): common questions and direct answers
 - [Contributing](CONTRIBUTING.md)
 - [Adding a condition](docs/adding-a-condition.md)
+- [OpenAPI spec](openapi.json): machine-readable description of every endpoint (also served at /openapi.json; interactive docs at /docs)
 - [Compliance notes](docs/compliance.md)
 
 ## Key facts

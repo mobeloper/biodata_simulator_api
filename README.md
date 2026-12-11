@@ -101,8 +101,10 @@ Legacy endpoints (`/health/mock/v1`, and the optional Metriport proxy routes ena
 - [x] **HL7 v2** ADT and ORU messages incl. MLLP listener/sender
 - [ ] HL7 v2: ORM/ORU orders and results flows, more ADT events, conformance profile validation
 - [x] Cohort generation (up to 50,000 patients) and CSV/NDJSON/Parquet export
-- [ ] Scenarios, live streaming (SSE/WebSocket), fault injection, `POST /v1/cohorts` as FHIR/HL7 bulk
-- [ ] OpenAPI docs, Docker image, CI, MCP server for AI agents
+- [x] `POST /v1/cohorts` (JSON, FHIR Bundle/NDJSON, HL7 batch)
+- [x] OpenAPI 3.1 spec (`/openapi.json`, Swagger UI at `/docs`, generated from the code)
+- [ ] Scenarios, live streaming (SSE/WebSocket), fault injection
+- [ ] Docker image publishing, MCP server for AI agents, client libraries generated from the OpenAPI spec
 
 ## Standards & compliance
 Synthetic by construction: no real patient data is used or required. The project aims to support **HIPAA**, **HITRUST**, **HL7 v2** and **FHIR R4** testing workflows. It is **not** itself certified by any body; certification applies to organizations and systems, not to a data generator. Reference values are approximations for simulation and **must not be used for clinical decisions**.
@@ -192,3 +194,15 @@ curl "http://localhost:8080/v1/export"
 - `chat` lines are OpenAI-style `{"messages":[...]}` records you can use to evaluate or fine-tune a model or agent on a classification task. The system prompt states the patients are synthetic. Note that findings such as the cardiac rhythm and the apnea index are included in the prompt, so `afib` and `sleep_apnea` are easy cases by construction.
 - Intended for testing and evaluating models and agent workflows on synthetic data. It is not a clinical decision tool and the condition profiles are simplified.
 - `GET /v1/export` returns every table's column names and types, so an agent can discover the data without reading the docs.
+
+## Cohorts: `POST /v1/cohorts`
+```bash
+curl -X POST localhost:8080/v1/cohorts -H 'content-type: application/json' \
+  -d '{"n":200,"seed":5,"ageMin":40,"ageMax":70,"femalePct":60,"mix":{"type2_diabetes":0.25,"hypertension":0.25}}'
+```
+Returns `{id, params, summary, patients}`: the summary (sex split, age range, condition and severity counts, mean vitals) lets you check the cohort matches what you asked for. The `id` is derived from the parameters, and patient `i` has seed `<seed>-<i>`, so the same request always returns the same cohort and a larger `n` extends a smaller one.
+- `output=fhir` returns one FHIR Bundle for the whole cohort (n ≤ 500), `fhir-ndjson` one resource per line (n ≤ 5,000), and `hl7` an HL7 batch file (`FHS/BHS … BTS/FTS`) of ADT messages, or ORU with `message=oru` (n ≤ 2,000). Add `signals=ecg,cgm` to FHIR or ORU output for per-patient signals (n ≤ 25 for a Bundle or ORU batch, ≤ 100 for NDJSON). Each patient's own condition drives their signals.
+- Larger cohorts: use `/v1/export/patients` and `/v1/export/signals/{name}` (CSV, NDJSON, JSONL, Parquet).
+
+## API reference (OpenAPI)
+Interactive docs at **`/docs`** (Swagger UI served from the package, so it works offline), the machine-readable spec at **`/openapi.json`**, and a committed copy in [`openapi.json`](openapi.json). The spec is generated from the code (`openapi/spec.js`): condition, rhythm, signal and state enums come straight from the engine, and a test fails if a route is added without documenting it or the spec lists a path that doesn't exist. `npm run openapi` rewrites `openapi.json`; CI checks it is up to date. Use it to generate client libraries or to give an AI agent the full tool surface.

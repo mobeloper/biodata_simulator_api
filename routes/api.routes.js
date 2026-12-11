@@ -1,5 +1,8 @@
+import express from "express";
+import swaggerUi from "swagger-ui-dist";
 import Router from "express-promise-router";
 
+import { openapiJson, docsPage } from "../controllers/docs.controller.js";
 import { cohorts } from "../controllers/cohort.controller.js";
 import { exportPatients, exportSignals, exportInfo } from "../controllers/export.controller.js";
 import { adt, oru } from "../controllers/hl7.controller.js";
@@ -10,6 +13,10 @@ const router = Router();
 
 export default app => {
 
+    router.get("/healthz",(req, res) => res.json({ status: "ok" }));
+    router.get("/openapi.json",openapiJson);
+    router.get("/docs",docsPage);
+    app.use("/docs/assets", express.static(swaggerUi.getAbsoluteFSPath()));
     router.post("/v1/cohorts",cohorts);
     router.get("/v1/cohorts",cohorts);
     router.get("/v1/export",exportInfo);

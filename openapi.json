@@ -1,0 +1,2546 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Biodata Simulator API",
+    "version": "1.0.0",
+    "summary": "Self-hosted synthetic healthcare data: patients, biosignals, FHIR R4, HL7 v2, bulk export.",
+    "description": "Generates realistic, **reproducible** (seeded) synthetic patients and biosignals. All data is synthetic: no real patient information (PHI). Not for clinical decisions. Not certified by HIPAA/HITRUST or any other body.",
+    "license": {
+      "name": "AGPL-3.0-or-later",
+      "identifier": "AGPL-3.0-or-later"
+    },
+    "contact": {
+      "url": "https://github.com/mobeloper/biodata_simulator_api"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "This server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Patients"
+    },
+    {
+      "name": "Signals",
+      "description": "Time-series biosignals. ECG, PPG, HRV and BP share beat times; respiration and SpO2 share apnea events."
+    },
+    {
+      "name": "Cohorts"
+    },
+    {
+      "name": "Export"
+    },
+    {
+      "name": "FHIR"
+    },
+    {
+      "name": "HL7 v2"
+    },
+    {
+      "name": "System"
+    },
+    {
+      "name": "Legacy"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/patients": {
+      "get": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Generate one synthetic patient",
+        "description": "Vitals and labs depend on age, sex and condition. Same `seed` and parameters give the same patient.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "$ref": "#/components/parameters/age"
+          },
+          {
+            "$ref": "#/components/parameters/sex"
+          },
+          {
+            "$ref": "#/components/parameters/condition"
+          },
+          {
+            "$ref": "#/components/parameters/severity"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/signals/{signal}": {
+      "get": {
+        "tags": [
+          "Signals"
+        ],
+        "summary": "Generate a biosignal",
+        "description": "Parameters not given explicitly are derived from the patient when `age`/`sex`/`condition` are provided. Only the parameters relevant to the chosen signal are used.",
+        "parameters": [
+          {
+            "name": "signal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ecg",
+                "ecg12",
+                "ppg",
+                "hrv",
+                "bp",
+                "cgm",
+                "resp",
+                "spo2",
+                "accel",
+                "steps",
+                "eeg"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "$ref": "#/components/parameters/age"
+          },
+          {
+            "$ref": "#/components/parameters/sex"
+          },
+          {
+            "$ref": "#/components/parameters/condition"
+          },
+          {
+            "$ref": "#/components/parameters/severity"
+          },
+          {
+            "name": "hr",
+            "in": "query",
+            "required": false,
+            "description": "Heart rate (bpm). Default comes from the patient (if age/sex/condition given) or the rhythm.",
+            "schema": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 250
+            }
+          },
+          {
+            "name": "rhythm",
+            "in": "query",
+            "required": false,
+            "description": "Cardiac rhythm for ecg/ecg12/ppg/hrv/bp. Defaults to the patient's rhythm trait (e.g. condition=afib), else `sinus`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sinus",
+                "bradycardia",
+                "tachycardia",
+                "afib",
+                "vtach",
+                "pvc",
+                "pac"
+              ]
+            }
+          },
+          {
+            "name": "fs",
+            "in": "query",
+            "required": false,
+            "description": "Sampling rate (Hz). Ranges differ by signal (e.g. ecg 50-1000, ppg 25-500, eeg 64-512).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "durationSec",
+            "in": "query",
+            "required": false,
+            "description": "Duration in seconds (max differs by signal: ecg/ppg/bp 60, ecg12/eeg 30, accel 600, hrv 300).",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "noise",
+            "in": "query",
+            "required": false,
+            "description": "Noise level (signal-specific units).",
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "ectopicRate",
+            "in": "query",
+            "required": false,
+            "description": "For rhythm=pvc|pac: fraction of beats that are ectopic (default 0.12).",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          {
+            "name": "lead",
+            "in": "query",
+            "required": false,
+            "description": "ecg only: single lead (omit for a generic lead).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "I",
+                "II",
+                "III",
+                "aVR",
+                "aVL",
+                "aVF",
+                "V1",
+                "V2",
+                "V3",
+                "V4",
+                "V5",
+                "V6"
+              ]
+            }
+          },
+          {
+            "name": "sbp",
+            "in": "query",
+            "required": false,
+            "description": "bp: mean systolic mmHg (default from patient, else 120).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "dbp",
+            "in": "query",
+            "required": false,
+            "description": "bp: mean diastolic mmHg (default from patient, else 80).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "rr",
+            "in": "query",
+            "required": false,
+            "description": "resp/spo2: breaths per minute.",
+            "schema": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 60
+            }
+          },
+          {
+            "name": "apneaIndex",
+            "in": "query",
+            "required": false,
+            "description": "resp/spo2: apnea events per hour (default from condition=sleep_apnea).",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 120
+            }
+          },
+          {
+            "name": "baseline",
+            "in": "query",
+            "required": false,
+            "description": "spo2: baseline saturation %.",
+            "schema": {
+              "type": "number",
+              "minimum": 70,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "dropoutRate",
+            "in": "query",
+            "required": false,
+            "description": "spo2/cgm: fraction of missing readings.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          {
+            "name": "activity",
+            "in": "query",
+            "required": false,
+            "description": "accel: activity (default mixed).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rest",
+                "walk",
+                "run",
+                "mixed"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "eeg: brain/sleep state.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "awake_eyes_open",
+                "awake_eyes_closed",
+                "drowsy",
+                "n1",
+                "n2",
+                "n3",
+                "rem",
+                "seizure_3hz"
+              ]
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "cgm (0.04-14) and steps (1-30): number of days.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "intervalMin",
+            "in": "query",
+            "required": false,
+            "description": "cgm: sampling interval in minutes (default 5).",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 15
+            }
+          },
+          {
+            "name": "activityLevel",
+            "in": "query",
+            "required": false,
+            "description": "steps: activity level.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sedentary",
+                "moderate",
+                "active"
+              ]
+            }
+          },
+          {
+            "name": "cgmCondition",
+            "in": "query",
+            "required": false,
+            "description": "cgm: glucose profile override.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "healthy",
+                "prediabetes",
+                "type2_diabetes",
+                "type1_diabetes"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signal result. Waveforms have `samples` (or `leads`/`axes`) and ground-truth `labels`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cohorts": {
+      "post": {
+        "tags": [
+          "Cohorts"
+        ],
+        "summary": "Generate a cohort of synthetic patients",
+        "description": "Deterministic cohort (patient i has seed `<seed>-<i>`). `output`: `json` (patients + summary statistics, n <= 1000), `fhir` (Bundle, n <= 500; <= 25 with signals), `fhir-ndjson` (n <= 5000; <= 100 with signals), `hl7` (FHS/BHS batch of ADT or ORU messages, n <= 2000; <= 25 with signals). For larger cohorts use /v1/export. Max n overall: 50000.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "n": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50000
+                  },
+                  "seed": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ]
+                  },
+                  "ageMin": {
+                    "type": "integer"
+                  },
+                  "ageMax": {
+                    "type": "integer"
+                  },
+                  "femalePct": {
+                    "type": "number"
+                  },
+                  "mix": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      }
+                    ],
+                    "example": {
+                      "type2_diabetes": 0.2,
+                      "hypertension": 0.3
+                    }
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "mild",
+                      "moderate",
+                      "severe"
+                    ]
+                  },
+                  "output": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "fhir",
+                      "fhir-ndjson",
+                      "hl7"
+                    ],
+                    "default": "json"
+                  },
+                  "message": {
+                    "type": "string",
+                    "enum": [
+                      "adt",
+                      "oru"
+                    ],
+                    "default": "adt",
+                    "description": "output=hl7 only"
+                  },
+                  "signals": {
+                    "type": "string",
+                    "example": "ecg,cgm",
+                    "description": "output=fhir|fhir-ndjson|hl7(oru) only"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cohort in the requested output.",
+            "headers": {
+              "X-Synthetic-Data": {
+                "description": "Always `true`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cohort"
+                }
+              },
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirBundle"
+                }
+              },
+              "application/fhir+ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-application/hl7-v2+er7": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Cohorts"
+        ],
+        "summary": "Same as POST, with query parameters",
+        "parameters": [
+          {
+            "name": "n",
+            "in": "query",
+            "required": false,
+            "description": "Number of patients.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000,
+              "default": 100
+            }
+          },
+          {
+            "name": "ageMin",
+            "in": "query",
+            "required": false,
+            "description": "Minimum age.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "default": 0
+            }
+          },
+          {
+            "name": "ageMax",
+            "in": "query",
+            "required": false,
+            "description": "Maximum age.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "default": 95
+            }
+          },
+          {
+            "name": "femalePct",
+            "in": "query",
+            "required": false,
+            "description": "Percent female.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "mix",
+            "in": "query",
+            "required": false,
+            "description": "Condition prevalence `condition:fraction,...` (fractions sum <= 1; the rest are healthy). In a POST body this may also be an object.",
+            "schema": {
+              "type": "string",
+              "example": "type2_diabetes:0.2,hypertension:0.3"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "description": "Fix the severity for everyone (default: a mild/moderate/severe mix).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mild",
+                "moderate",
+                "severe"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "name": "output",
+            "in": "query",
+            "required": false,
+            "description": "Output.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "fhir",
+                "fhir-ndjson",
+                "hl7"
+              ],
+              "default": "json"
+            }
+          },
+          {
+            "name": "message",
+            "in": "query",
+            "required": false,
+            "description": "output=hl7 message type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "adt",
+                "oru"
+              ]
+            }
+          },
+          {
+            "name": "signals",
+            "in": "query",
+            "required": false,
+            "description": "Signals to include.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cohort.",
+            "headers": {
+              "X-Synthetic-Data": {
+                "description": "Always `true`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cohort"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Formats, styles, parameters and column schemas",
+        "description": "Machine-readable description of every export table; useful for agents and tools.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/patients": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Export a synthetic cohort as CSV, NDJSON, JSONL or Parquet",
+        "description": "CSV/NDJSON/JSONL stream; Parquet is built in memory. Limits: about 5M rows (2M for Parquet).",
+        "parameters": [
+          {
+            "name": "n",
+            "in": "query",
+            "required": false,
+            "description": "Number of patients.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000,
+              "default": 100
+            }
+          },
+          {
+            "name": "ageMin",
+            "in": "query",
+            "required": false,
+            "description": "Minimum age.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "default": 0
+            }
+          },
+          {
+            "name": "ageMax",
+            "in": "query",
+            "required": false,
+            "description": "Maximum age.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "default": 95
+            }
+          },
+          {
+            "name": "femalePct",
+            "in": "query",
+            "required": false,
+            "description": "Percent female.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "mix",
+            "in": "query",
+            "required": false,
+            "description": "Condition prevalence `condition:fraction,...` (fractions sum <= 1; the rest are healthy). In a POST body this may also be an object.",
+            "schema": {
+              "type": "string",
+              "example": "type2_diabetes:0.2,hypertension:0.3"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "description": "Fix the severity for everyone (default: a mild/moderate/severe mix).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mild",
+                "moderate",
+                "severe"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Output format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "ndjson",
+                "jsonl",
+                "parquet"
+              ],
+              "default": "csv"
+            }
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "required": false,
+            "description": "`text` and `chat` require `format=jsonl` (patients only): natural-language narratives or chat-format supervised examples.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "records",
+                "text",
+                "chat"
+              ],
+              "default": "records"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File download.",
+            "headers": {
+              "X-Synthetic-Data": {
+                "description": "Always `true`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/jsonl": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Same as GET, parameters in a JSON body",
+        "description": "CSV/NDJSON/JSONL stream; Parquet is built in memory. Limits: about 5M rows (2M for Parquet).",
+        "responses": {
+          "200": {
+            "description": "File download.",
+            "headers": {
+              "X-Synthetic-Data": {
+                "description": "Always `true`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/jsonl": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "n": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50000
+                  },
+                  "seed": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ]
+                  },
+                  "ageMin": {
+                    "type": "integer"
+                  },
+                  "ageMax": {
+                    "type": "integer"
+                  },
+                  "femalePct": {
+                    "type": "number"
+                  },
+                  "mix": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      }
+                    ],
+                    "example": {
+                      "type2_diabetes": 0.2,
+                      "hypertension": 0.3
+                    }
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "mild",
+                      "moderate",
+                      "severe"
+                    ]
+                  },
+                  "output": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "fhir",
+                      "fhir-ndjson",
+                      "hl7"
+                    ],
+                    "default": "json"
+                  },
+                  "message": {
+                    "type": "string",
+                    "enum": [
+                      "adt",
+                      "oru"
+                    ],
+                    "default": "adt",
+                    "description": "output=hl7 only"
+                  },
+                  "signals": {
+                    "type": "string",
+                    "example": "ecg,cgm",
+                    "description": "output=fhir|fhir-ndjson|hl7(oru) only"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "ndjson",
+                      "jsonl",
+                      "parquet"
+                    ]
+                  },
+                  "style": {
+                    "type": "string",
+                    "enum": [
+                      "records",
+                      "text",
+                      "chat"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/signals/{name}": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Export one signal for every patient in a cohort (tidy long format with label columns)",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ecg",
+                "ecg12",
+                "ppg",
+                "bp",
+                "resp",
+                "spo2",
+                "cgm",
+                "accel",
+                "eeg",
+                "hrv",
+                "steps"
+              ]
+            }
+          },
+          {
+            "name": "n",
+            "in": "query",
+            "required": false,
+            "description": "Number of patients.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50000,
+              "default": 100
+            }
+          },
+          {
+            "name": "ageMin",
+            "in": "query",
+            "required": false,
+            "description": "Minimum age.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "default": 0
+            }
+          },
+          {
+            "name": "ageMax",
+            "in": "query",
+            "required": false,
+            "description": "Maximum age.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "default": 95
+            }
+          },
+          {
+            "name": "femalePct",
+            "in": "query",
+            "required": false,
+            "description": "Percent female.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "mix",
+            "in": "query",
+            "required": false,
+            "description": "Condition prevalence `condition:fraction,...` (fractions sum <= 1; the rest are healthy). In a POST body this may also be an object.",
+            "schema": {
+              "type": "string",
+              "example": "type2_diabetes:0.2,hypertension:0.3"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "description": "Fix the severity for everyone (default: a mild/moderate/severe mix).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mild",
+                "moderate",
+                "severe"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Output format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "ndjson",
+                "jsonl",
+                "parquet"
+              ],
+              "default": "csv"
+            }
+          },
+          {
+            "name": "hr",
+            "in": "query",
+            "required": false,
+            "description": "Heart rate (bpm). Default comes from the patient (if age/sex/condition given) or the rhythm.",
+            "schema": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 250
+            }
+          },
+          {
+            "name": "rhythm",
+            "in": "query",
+            "required": false,
+            "description": "Cardiac rhythm for ecg/ecg12/ppg/hrv/bp. Defaults to the patient's rhythm trait (e.g. condition=afib), else `sinus`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sinus",
+                "bradycardia",
+                "tachycardia",
+                "afib",
+                "vtach",
+                "pvc",
+                "pac"
+              ]
+            }
+          },
+          {
+            "name": "fs",
+            "in": "query",
+            "required": false,
+            "description": "Sampling rate (Hz). Ranges differ by signal (e.g. ecg 50-1000, ppg 25-500, eeg 64-512).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "durationSec",
+            "in": "query",
+            "required": false,
+            "description": "Duration in seconds (max differs by signal: ecg/ppg/bp 60, ecg12/eeg 30, accel 600, hrv 300).",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "noise",
+            "in": "query",
+            "required": false,
+            "description": "Noise level (signal-specific units).",
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "ectopicRate",
+            "in": "query",
+            "required": false,
+            "description": "For rhythm=pvc|pac: fraction of beats that are ectopic (default 0.12).",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          {
+            "name": "lead",
+            "in": "query",
+            "required": false,
+            "description": "ecg only: single lead (omit for a generic lead).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "I",
+                "II",
+                "III",
+                "aVR",
+                "aVL",
+                "aVF",
+                "V1",
+                "V2",
+                "V3",
+                "V4",
+                "V5",
+                "V6"
+              ]
+            }
+          },
+          {
+            "name": "sbp",
+            "in": "query",
+            "required": false,
+            "description": "bp: mean systolic mmHg (default from patient, else 120).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "dbp",
+            "in": "query",
+            "required": false,
+            "description": "bp: mean diastolic mmHg (default from patient, else 80).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "rr",
+            "in": "query",
+            "required": false,
+            "description": "resp/spo2: breaths per minute.",
+            "schema": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 60
+            }
+          },
+          {
+            "name": "apneaIndex",
+            "in": "query",
+            "required": false,
+            "description": "resp/spo2: apnea events per hour (default from condition=sleep_apnea).",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 120
+            }
+          },
+          {
+            "name": "baseline",
+            "in": "query",
+            "required": false,
+            "description": "spo2: baseline saturation %.",
+            "schema": {
+              "type": "number",
+              "minimum": 70,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "dropoutRate",
+            "in": "query",
+            "required": false,
+            "description": "spo2/cgm: fraction of missing readings.",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          {
+            "name": "activity",
+            "in": "query",
+            "required": false,
+            "description": "accel: activity (default mixed).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rest",
+                "walk",
+                "run",
+                "mixed"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "eeg: brain/sleep state.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "awake_eyes_open",
+                "awake_eyes_closed",
+                "drowsy",
+                "n1",
+                "n2",
+                "n3",
+                "rem",
+                "seizure_3hz"
+              ]
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "cgm (0.04-14) and steps (1-30): number of days.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "intervalMin",
+            "in": "query",
+            "required": false,
+            "description": "cgm: sampling interval in minutes (default 5).",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 15
+            }
+          },
+          {
+            "name": "activityLevel",
+            "in": "query",
+            "required": false,
+            "description": "steps: activity level.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sedentary",
+                "moderate",
+                "active"
+              ]
+            }
+          },
+          {
+            "name": "cgmCondition",
+            "in": "query",
+            "required": false,
+            "description": "cgm: glucose profile override.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "healthy",
+                "prediabetes",
+                "type2_diabetes",
+                "type1_diabetes"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File download.",
+            "headers": {
+              "X-Synthetic-Data": {
+                "description": "Always `true`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/jsonl": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, or the export would exceed the row limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Same as GET, parameters in a JSON body",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ecg",
+                "ecg12",
+                "ppg",
+                "bp",
+                "resp",
+                "spo2",
+                "cgm",
+                "accel",
+                "eeg",
+                "hrv",
+                "steps"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File download.",
+            "headers": {
+              "X-Synthetic-Data": {
+                "description": "Always `true`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fhir/metadata": {
+      "get": {
+        "tags": [
+          "FHIR"
+        ],
+        "summary": "CapabilityStatement",
+        "responses": {
+          "200": {
+            "description": "CapabilityStatement (R4).",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fhir/OperationDefinition/generate": {
+      "get": {
+        "tags": [
+          "FHIR"
+        ],
+        "summary": "OperationDefinition for $generate",
+        "responses": {
+          "200": {
+            "description": "OperationDefinition.",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fhir/$generate": {
+      "get": {
+        "tags": [
+          "FHIR"
+        ],
+        "summary": "Generate one synthetic patient as a FHIR R4 Bundle",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "$ref": "#/components/parameters/age"
+          },
+          {
+            "$ref": "#/components/parameters/sex"
+          },
+          {
+            "$ref": "#/components/parameters/condition"
+          },
+          {
+            "$ref": "#/components/parameters/severity"
+          },
+          {
+            "$ref": "#/components/parameters/date"
+          },
+          {
+            "name": "signals",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated signals to include: ecg, ecg12, ppg, hrv, bp, cgm, resp, spo2, accel, steps, eeg.",
+            "schema": {
+              "type": "string",
+              "example": "ecg,cgm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FHIR R4 collection Bundle (or NDJSON with `_format=ndjson` / `Accept: application/fhir+ndjson`).",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirBundle"
+                }
+              },
+              "application/fhir+ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "OperationOutcome",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "FHIR"
+        ],
+        "summary": "Same as GET, parameters in a JSON body",
+        "responses": {
+          "200": {
+            "description": "FHIR R4 collection Bundle (or NDJSON with `_format=ndjson` / `Accept: application/fhir+ndjson`).",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirBundle"
+                }
+              },
+              "application/fhir+ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "OperationOutcome",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fhir/Patient": {
+      "get": {
+        "tags": [
+          "FHIR"
+        ],
+        "summary": "Search: searchset Bundle of N synthetic patients",
+        "parameters": [
+          {
+            "name": "_count",
+            "in": "query",
+            "required": false,
+            "description": "Number of patients.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "$ref": "#/components/parameters/age"
+          },
+          {
+            "$ref": "#/components/parameters/sex"
+          },
+          {
+            "$ref": "#/components/parameters/condition"
+          },
+          {
+            "$ref": "#/components/parameters/severity"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "searchset Bundle.",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirBundle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "OperationOutcome",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hl7/adt": {
+      "get": {
+        "tags": [
+          "HL7 v2"
+        ],
+        "summary": "ADT message (HL7 v2.5.1)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "$ref": "#/components/parameters/age"
+          },
+          {
+            "$ref": "#/components/parameters/sex"
+          },
+          {
+            "$ref": "#/components/parameters/condition"
+          },
+          {
+            "$ref": "#/components/parameters/severity"
+          },
+          {
+            "$ref": "#/components/parameters/date"
+          },
+          {
+            "name": "patientClass",
+            "in": "query",
+            "required": false,
+            "description": "PV1-2 patient class.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "I",
+                "O",
+                "E"
+              ]
+            }
+          },
+          {
+            "name": "zsy",
+            "in": "query",
+            "required": false,
+            "description": "Include the ZSY synthetic-data segment.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "_format",
+            "in": "query",
+            "required": false,
+            "description": "`json` returns the segments as JSON.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "er7",
+                "json"
+              ],
+              "default": "er7"
+            }
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "description": "Trigger event.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "A01",
+                "A03",
+                "A04",
+                "A08"
+              ],
+              "default": "A01"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ER7 message (`\\r` segment separators) or JSON segments.",
+            "content": {
+              "x-application/hl7-v2+er7": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "HL7 v2"
+        ],
+        "summary": "ADT message (HL7 v2.5.1) (parameters in a JSON body)",
+        "responses": {
+          "200": {
+            "description": "ER7 message (`\\r` segment separators) or JSON segments.",
+            "content": {
+              "x-application/hl7-v2+er7": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Same parameters as the GET query string."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hl7/oru": {
+      "get": {
+        "tags": [
+          "HL7 v2"
+        ],
+        "summary": "ORU^R01 observation result message (vitals, labs and optional signals as NA waveforms)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/seed"
+          },
+          {
+            "$ref": "#/components/parameters/age"
+          },
+          {
+            "$ref": "#/components/parameters/sex"
+          },
+          {
+            "$ref": "#/components/parameters/condition"
+          },
+          {
+            "$ref": "#/components/parameters/severity"
+          },
+          {
+            "$ref": "#/components/parameters/date"
+          },
+          {
+            "name": "patientClass",
+            "in": "query",
+            "required": false,
+            "description": "PV1-2 patient class.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "I",
+                "O",
+                "E"
+              ]
+            }
+          },
+          {
+            "name": "zsy",
+            "in": "query",
+            "required": false,
+            "description": "Include the ZSY synthetic-data segment.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "_format",
+            "in": "query",
+            "required": false,
+            "description": "`json` returns the segments as JSON.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "er7",
+                "json"
+              ],
+              "default": "er7"
+            }
+          },
+          {
+            "name": "signals",
+            "in": "query",
+            "required": false,
+            "description": "Signals to include.",
+            "schema": {
+              "type": "string",
+              "example": "ecg,cgm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ER7 message or JSON segments.",
+            "content": {
+              "x-application/hl7-v2+er7": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "HL7 v2"
+        ],
+        "summary": "ORU^R01 observation result message (vitals, labs and optional signals as NA waveforms) (parameters in a JSON body)",
+        "responses": {
+          "200": {
+            "description": "ER7 message or JSON segments.",
+            "content": {
+              "x-application/hl7-v2+er7": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Same parameters as the GET query string."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/mock/v1": {
+      "get": {
+        "tags": [
+          "Legacy"
+        ],
+        "summary": "Legacy static mock payload (random vitals + fixtures)",
+        "deprecated": true,
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/activity/v1": {
+      "get": {
+        "tags": [
+          "Legacy"
+        ],
+        "summary": "Metriport activity proxy (requires METRIPORT_API_KEY)",
+        "deprecated": true,
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "query",
+            "required": false,
+            "description": "Metriport user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Proxy disabled: METRIPORT_API_KEY not set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/sleep/v1": {
+      "get": {
+        "tags": [
+          "Legacy"
+        ],
+        "summary": "Metriport sleep proxy (requires METRIPORT_API_KEY)",
+        "deprecated": true,
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "query",
+            "required": false,
+            "description": "Metriport user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Proxy disabled: METRIPORT_API_KEY not set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "seed": {
+        "name": "seed",
+        "in": "query",
+        "required": false,
+        "description": "Seed for reproducible output. Same seed and parameters give identical results. Defaults to the current time.",
+        "schema": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "age": {
+        "name": "age",
+        "in": "query",
+        "required": false,
+        "description": "Age in years (random if omitted).",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
+        }
+      },
+      "sex": {
+        "name": "sex",
+        "in": "query",
+        "required": false,
+        "description": "Sex (random if omitted).",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "female",
+            "male"
+          ]
+        }
+      },
+      "condition": {
+        "name": "condition",
+        "in": "query",
+        "required": false,
+        "description": "Condition profile.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "healthy",
+            "hypertension",
+            "type2_diabetes",
+            "type1_diabetes",
+            "copd",
+            "asthma",
+            "heart_failure",
+            "afib",
+            "sleep_apnea",
+            "fever",
+            "sepsis"
+          ],
+          "default": "healthy"
+        }
+      },
+      "severity": {
+        "name": "severity",
+        "in": "query",
+        "required": false,
+        "description": "Severity (scales the condition's effect).",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "mild",
+            "moderate",
+            "severe"
+          ],
+          "default": "moderate"
+        }
+      },
+      "date": {
+        "name": "date",
+        "in": "query",
+        "required": false,
+        "description": "Anchor timestamp used for effective times and the birth date (default fixed, so output is deterministic).",
+        "schema": {
+          "type": "string",
+          "format": "date-time",
+          "default": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Vital": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "loinc": {
+            "type": "string"
+          }
+        }
+      },
+      "Patient": {
+        "type": "object",
+        "required": [
+          "id",
+          "synthetic",
+          "demographics",
+          "conditions",
+          "vitals",
+          "traits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "synthetic-632733531"
+          },
+          "synthetic": {
+            "const": true
+          },
+          "seed": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "demographics": {
+            "type": "object",
+            "properties": {
+              "age": {
+                "type": "integer"
+              },
+              "sex": {
+                "type": "string",
+                "enum": [
+                  "female",
+                  "male"
+                ]
+              }
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "healthy",
+                    "hypertension",
+                    "type2_diabetes",
+                    "type1_diabetes",
+                    "copd",
+                    "asthma",
+                    "heart_failure",
+                    "afib",
+                    "sleep_apnea",
+                    "fever",
+                    "sepsis"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "icd10": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "snomed": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "mild",
+                    "moderate",
+                    "severe"
+                  ]
+                }
+              }
+            }
+          },
+          "vitals": {
+            "type": "object",
+            "description": "heartRate, respiratoryRate, systolic, diastolic, spo2, temperature, glucoseFasting, hba1c",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Vital"
+            }
+          },
+          "traits": {
+            "type": "object",
+            "description": "Condition traits that drive signals.",
+            "properties": {
+              "rhythm": {
+                "type": "string",
+                "enum": [
+                  "sinus",
+                  "bradycardia",
+                  "tachycardia",
+                  "afib",
+                  "vtach",
+                  "pvc",
+                  "pac"
+                ]
+              },
+              "apneaIndex": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "SignalResult": {
+        "type": "object",
+        "required": [
+          "synthetic",
+          "seed"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "synthetic": {
+            "const": true
+          },
+          "seed": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "fs": {
+            "type": "number"
+          },
+          "durationSec": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "description": "Single-channel waveforms (ecg, ppg, bp, resp, spo2, eeg)."
+          },
+          "leads": {
+            "type": "object",
+            "description": "ecg12: lead name -> samples."
+          },
+          "axes": {
+            "type": "object",
+            "description": "accel: x, y, z."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "description": "cgm readings (null = dropout)."
+          },
+          "labels": {
+            "type": "object",
+            "description": "Ground-truth labels (r peaks, beat types, apnea events, steps, meals, EEG events ...)."
+          },
+          "metrics": {
+            "type": "object",
+            "description": "Summary metrics (HRV, CGM time-in-range, SpO2, BP, EEG band power ...)."
+          }
+        }
+      },
+      "Cohort": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cohort-6d443a49"
+          },
+          "synthetic": {
+            "const": true
+          },
+          "params": {
+            "type": "object"
+          },
+          "summary": {
+            "type": "object",
+            "description": "n, sex counts, age mean/min/max, condition and severity counts, mean vitals."
+          },
+          "patients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Patient"
+            }
+          }
+        }
+      },
+      "FhirBundle": {
+        "type": "object",
+        "required": [
+          "resourceType",
+          "type"
+        ],
+        "properties": {
+          "resourceType": {
+            "const": "Bundle"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "collection",
+              "searchset"
+            ]
+          },
+          "entry": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fullUrl": {
+                  "type": "string"
+                },
+                "resource": {
+                  "type": "object",
+                  "required": [
+                    "resourceType"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "OperationOutcome": {
+        "type": "object",
+        "required": [
+          "resourceType",
+          "issue"
+        ],
+        "properties": {
+          "resourceType": {
+            "const": "OperationOutcome"
+          },
+          "issue": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "severity": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "diagnostics": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
