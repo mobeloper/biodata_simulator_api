@@ -22,6 +22,12 @@ test("hypertension raises BP; infants have higher HR than adults", () => {
   assert.ok(mean({ age: 0, sex: "male" }, hr) > mean({ age: 30, sex: "male" }, hr) + 30);
 });
 
+test("afib raises mean heart rate vs healthy baseline (cohort mean)", () => {
+  const mean = (o, f) => { let s = 0; for (let i = 0; i < 300; i++) s += f(generatePatient({ seed: i, ...o })); return s / 300; };
+  const hr = (p) => p.vitals.heartRate.value;
+  assert.ok(mean({ age: 50, sex: "female", condition: "afib" }, hr) > mean({ age: 50, sex: "female" }, hr) + 15);
+});
+
 test("rejects invalid input", () => {
   assert.throws(() => generatePatient({ condition: "nope" }), RangeError);
   assert.throws(() => generatePatient({ age: 200 }), RangeError);
