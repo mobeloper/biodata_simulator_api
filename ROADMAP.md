@@ -4,7 +4,7 @@ Status as of this release (**alpha**). ✅ done and unit-tested · ⚠️ done, 
 
 | Area | Status | Notes |
 |---|---|---|
-| Foundation: CI, Dockerfile, `/healthz`, input validation on new endpoints, audited dependencies | ✅ / ⚠️ | CI configured (not yet confirmed green on GitHub); Dockerfile never build-verified; legacy controllers still have the old error handling and dead commented code |
+| Foundation: CI, Dockerfile, `/healthz`, input validation on new endpoints, audited dependencies | ✅ / ⚠️ | CI green on `main` (tests, audit, OpenAPI freshness; no lint yet); Dockerfile never build-verified; legacy controllers still have the old error handling and dead commented code |
 | Realistic engine: seeded patients, 10 condition profiles plus healthy, 11 biosignals, shared physiology | ✅ | Reference ranges and waveform shapes are simplified and not clinician-reviewed |
 | FHIR R4 output (Patient, Condition, Observation, Bundle, NDJSON, CapabilityStatement) | ⚠️ | Next: official HL7 validator in CI; Encounter, MedicationStatement, DiagnosticReport, Device; bulk `$export`; standard codes for waveforms |
 | HL7 v2.5.1 (ADT, ORU, batch, MLLP) | ⚠️ | Next: parse/validate with an external HL7 library; ORM and more ADT events |

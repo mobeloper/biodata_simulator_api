@@ -39,7 +39,7 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ⚠️ |
 | OpenAPI 3.1 spec (`/openapi.json`) and Swagger UI (`/docs`, offline), generated from the code | ✅ |
 | MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
-| CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ configured; not yet confirmed green on GitHub |
+| CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
 | Official FHIR validator and HL7 conformance checks in CI; extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
 | HL7 v2 orders/results flows (ORM), more ADT events | 🗓 |
