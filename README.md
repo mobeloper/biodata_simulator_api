@@ -41,6 +41,7 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ✅ parses and validates with HAPI in CI (no formal conformance profile yet) |
 | OpenAPI 3.1 spec (`/openapi.json`) and Swagger UI (`/docs`, offline), generated from the code | ✅ |
 | MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
+| Web app (`web/`): signal gallery and explorer, patients and cohorts, FHIR/HL7 views, design system; runs the engine in the browser, static, deployable free on Vercel | ✅ builds, lints and tests green; first deployment pending |
 | CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
 | External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ both blocking checks green (live badge above): FHIR 27 resources/bundles with 0 errors, HL7 47/47 messages, all 6 negative controls rejected. The informational terminology check still fails ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)) |
@@ -72,6 +73,7 @@ flowchart TB
         MCP["MCP server<br/>stdio or POST /mcp<br/>7 tools, 3 resources"]
         MLLP["MLLP listener<br/>optional, MLLP_PORT"]
         DOCS["Swagger UI and OpenAPI 3.1<br/>/docs, /openapi.json"]
+        WEB["Web app<br/>web/, static Next.js<br/>engine runs in the browser"]
     end
 
     subgraph FORMATS["formatters/  (how data leaves)"]
@@ -91,6 +93,7 @@ flowchart TB
 
     REST --> API
     BROWSER --> DOCS
+    BROWSER --> WEB
     AGENTS --> MCP
     ENGINES <--> MLLP
 
@@ -107,6 +110,11 @@ flowchart TB
     MCP --> PATIENT
     MCP --> SIGNALS
     MLLP --> HL7
+    WEB --> FHIR
+    WEB --> HL7
+    WEB --> COHORT
+    WEB --> PATIENT
+    WEB --> SIGNALS
 
     FHIR --> ENGINE
     HL7 --> ENGINE
@@ -121,7 +129,7 @@ flowchart TB
     classDef box fill:#f6f8fa,stroke:#57606a,color:#1f2328
     classDef out fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef core fill:#dafbe1,stroke:#1a7f37,color:#1f2328
-    class REST,AGENTS,ENGINES,BROWSER,API,MCP,MLLP,DOCS box
+    class REST,AGENTS,ENGINES,BROWSER,API,MCP,MLLP,DOCS,WEB box
     class FHIR,HL7,EXPORT out
     class COHORT,PATIENT,SIGNALS,CORE core
 ```
@@ -181,9 +189,17 @@ sequenceDiagram
 | `engine/` | Seeded models: patients, cohorts, condition profiles, reference ranges, 11 signal generators (`engine/signals/`) |
 | `formatters/fhir`, `formatters/hl7v2`, `formatters/export` | FHIR R4, HL7 v2.5.1 (incl. MLLP) and CSV/NDJSON/JSONL/Parquet output |
 | `mcp/` | MCP server for AI agents (stdio, optional Streamable HTTP) |
+| `web/` | Static Next.js web app (design system, signal explorer, patients) that runs the engine in the browser |
 | `openapi/` | OpenAPI 3.1 spec generated from the code, served at `/openapi.json` and `/docs` |
 | `validation/` | External validators (official FHIR Validator, HAPI) and negative controls, run in CI |
 | `scripts/`, `test/` | HL7 sender, OpenAPI and roadmap generators; `node:test` suites |
+
+## Web app
+A minimal, fast showcase lives in [`web/`](web/): a home page with a live patient monitor, a gallery and explorer for **every biosignal** (parameters, ground-truth labels, and the same data as FHIR and HL7), and synthetic patients and cohorts, in a light clinical theme with a dark patient-monitor mode. It **runs the engine in the browser**, so it needs no backend and deploys as a static site (free on Vercel); there is no login, tracking or third-party request.
+```bash
+cd web && npm ci && npm run dev      # http://localhost:3000
+```
+New engine signals appear in it automatically. See [web/README.md](web/README.md) and the [design system](docs/design-system.md); frontend contributions are welcome.
 
 ## How it compares
 | | Biodata Simulator | Synthea | Real datasets (e.g. MIMIC) |

@@ -1,0 +1,29 @@
+name: Web app
+# Lint, type-check, test and build the static web app (web/). It imports ../engine, ../formatters and ../openapi.json,
+# so changes to those also trigger it. Deployment is handled by Vercel (preview per PR, production on main).
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "engine/**", "formatters/**", "openapi.json", ".github/workflows/web.yml"]
+  pull_request:
+    paths: ["web/**", "engine/**", "formatters/**", "openapi.json", ".github/workflows/web.yml"]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint -- --max-warnings 0
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

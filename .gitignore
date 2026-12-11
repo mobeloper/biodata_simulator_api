@@ -108,3 +108,10 @@ validation/.out/
 validation/.out-tx/
 validation/.cache/
 validation/hl7v2/target/
+
+# Web app
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo

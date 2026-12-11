@@ -28,6 +28,9 @@ or, inside Claude Code: `/plugin install better-oss --marketplace mobeloper/bett
 7. **After the PR is open, use `/better-oss:monitor`** to draft your next move (review reply, rebase plan, nudge). You post it.
 8. **You are responsible for every line you submit.** Understand and be able to explain your change. If a rule in this file conflicts with better-oss's defaults, this file wins.
 
+## Working on the web app
+The frontend lives in `web/` (see [web/README.md](web/README.md) and the [design system](docs/design-system.md)). Run `cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build` before opening a PR; CI runs the same. Import the engine only through `web/lib/engine.ts`, use design tokens instead of raw colours, keep charts accessible (text summary, shapes not only colour), and keep the site static with no third-party requests. A new engine signal needs no UI work to appear; add a manifest entry in `web/lib/signals.ts` to polish it.
+
 ## Pull request rules
 These apply to every PR, with or without better-oss, and are what `/better-oss:pr-precheck` and maintainers check against.
 - Based on current `main`; contains only files related to the linked issue (no unrelated tests or config).

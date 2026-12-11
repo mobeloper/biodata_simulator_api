@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Web app (`web/`): minimal static Next.js showcase that runs the engine in the browser (home with a live patient monitor, signal gallery and explorer with FHIR/HL7/API tabs, patients and cohorts, design system page), light clinical and dark patient-monitor themes, CI workflow; design system documented in `docs/design-system.md`
 - Roadmap: 30 more issues in the existing milestones (FHIR read/search/transaction/profiles, API quality, realism and fairness, developer experience, reproducibility, release and quality automation) plus 3 discussion-only issues (#71-#103); backlog tables regenerated
 - Contributing: rules for contributing with the better-oss Claude Code plugin (install, graded claim/plan/PR steps, ship-gate manifest in `docs/better-oss/ship-manifest.md`) and explicit pull request rules in CONTRIBUTING.md and the README
 - CI: the informational FHIR terminology step now raises a warning annotation and job-summary note when it fails (it is `continue-on-error`, which previously hid failures behind a green check). First terminology result: wrong display names for 10 ICD-10-CM codes and 2 SNOMED codes (#27)

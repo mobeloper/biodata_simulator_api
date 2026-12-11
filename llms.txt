@@ -10,6 +10,7 @@ Status: alpha. Working and unit-tested: seeded patients (10 condition profiles p
 - [Contributing](CONTRIBUTING.md)
 - [Adding a condition](docs/adding-a-condition.md)
 - MCP server: `node mcp/stdio.js` exposes generate_patient, generate_signal, generate_cohort, generate_fhir_bundle, generate_hl7_message and export_dataset_file to AI agents
+- Web app: `web/` is a static Next.js showcase (signal explorer, patients, FHIR/HL7 views) that runs the engine in the browser; see web/README.md and docs/design-system.md
 - [OpenAPI spec](openapi.json): machine-readable description of every endpoint (also served at /openapi.json; interactive docs at /docs)
 - [Compliance notes](docs/compliance.md)
 

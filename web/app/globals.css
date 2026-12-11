@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@source "../components";
+@source "../app";
+
+/* ------------------------------------------------------------------------------------------------
+   Biodata design system: medical theme tokens.
+   Light "clinical" is the default; dark is a "patient monitor" (near-black, glowing traces).
+   Documented in docs/design-system.md and shown live at /design.
+   Contrast: body text >= 4.5:1 on every surface in both themes; markers are always paired with shapes.
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+  --bg: #f6f9fb;
+  --surface: #ffffff;
+  --surface-2: #eef3f7;
+  --border: #d9e3ea;
+  --text: #0e2433;
+  --muted: #566b7d;
+  --primary: #0a6e94;
+  --primary-hover: #075673;
+  --primary-fg: #ffffff;
+  --accent: #10a39a;
+  --ring: #0a6e94;
+  --success: #12805c;
+  --warning: #9a5b00;
+  --danger: #c4333a;
+  --marker: #e5484d;
+  --band: rgba(10, 110, 148, 0.12);
+  --trace: #0a6e94;
+  --signal-1: #0a6e94; /* blue */
+  --signal-2: #d55e00; /* vermillion */
+  --signal-3: #009e73; /* bluish green */
+  --signal-4: #cc79a7; /* reddish purple */
+  --signal-5: #e69f00; /* orange */
+  --signal-6: #56b4e9; /* sky */
+  --grid: rgba(14, 36, 51, 0.08);
+  --shadow: 0 1px 2px rgba(14, 36, 51, 0.06), 0 6px 20px rgba(14, 36, 51, 0.06);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a1117;
+  --surface: #111b24;
+  --surface-2: #16232e;
+  --border: #1e2d39;
+  --text: #e6eef3;
+  --muted: #8aa0b0;
+  --primary: #3db8e6;
+  --primary-hover: #6fcdef;
+  --primary-fg: #04141c;
+  --accent: #2dd4bf;
+  --ring: #3db8e6;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --marker: #ff6b6b;
+  --band: rgba(61, 184, 230, 0.14);
+  --trace: #34d399;
+  --signal-1: #34d399;
+  --signal-2: #fb923c;
+  --signal-3: #22d3ee;
+  --signal-4: #f0abfc;
+  --signal-5: #fbbf24;
+  --signal-6: #7dd3fc;
+  --grid: rgba(230, 238, 243, 0.07);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-marker: var(--marker);
+  --color-trace: var(--trace);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html { background: var(--bg); }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: color-mix(in srgb, var(--primary) 25%, transparent); }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  .tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+}
+
+@layer utilities {
+  /* subtle ECG-paper grid used behind charts and the hero monitor */
+  .monitor-grid {
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .glow-trace { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--trace) 55%, transparent)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* uPlot theming (charts read the same tokens) */
+.uplot, .uplot *, .u-wrap { box-sizing: border-box; }
+.u-legend { display: none; }
+
+/* A "patient monitor" surface: always dark, whatever the page theme, so traces glow like a bedside monitor. */
+.monitor {
+  --bg: #0a1117;
+  --surface: #111b24;
+  --border: #1e2d39;
+  --text: #e6eef3;
+  --muted: #8aa0b0;
+  --trace: #34d399;
+  --grid: rgba(230, 238, 243, 0.07);
+  background: #0a1117;
+  color: #e6eef3;
+  border-color: #1e2d39;
+}
+@keyframes beam { from { transform: translateX(-2%); } to { transform: translateX(102%); } }
+.beam { animation: beam 5s linear infinite; }
