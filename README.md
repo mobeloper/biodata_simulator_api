@@ -41,7 +41,7 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | HL7 v2.5.1: ADT (A01/A03/A04/A08), ORU^R01 (vitals, labs, waveforms as NA), batch files, MLLP listener and sender | ✅ parses and validates with HAPI in CI (no formal conformance profile yet) |
 | OpenAPI 3.1 spec (`/openapi.json`) and Swagger UI (`/docs`, offline), generated from the code | ✅ |
 | MCP server for AI agents (stdio, optional Streamable HTTP): 7 tools, 3 resources, 1 prompt | ✅ |
-| Web app (`web/`): signal gallery and explorer, patients and cohorts, FHIR/HL7 views, design system; runs the engine in the browser, static, deployable free on Vercel | ✅ builds, lints and tests green; first deployment pending |
+| Web app (`web/`): signal gallery and explorer, patients and cohorts, FHIR/HL7 views, design system; runs the engine in the browser, static, deployable free on Vercel | ✅ live at https://biodata-simulator.vercel.app |
 | CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
 | External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ both blocking checks green (live badge above): FHIR 27 resources/bundles with 0 errors, HL7 47/47 messages, all 6 negative controls rejected. The informational terminology check still fails ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)) |
@@ -195,7 +195,7 @@ sequenceDiagram
 | `scripts/`, `test/` | HL7 sender, OpenAPI and roadmap generators; `node:test` suites |
 
 ## Web app
-A minimal, fast showcase lives in [`web/`](web/): a home page with a live patient monitor, a gallery and explorer for **every biosignal** (parameters, ground-truth labels, and the same data as FHIR and HL7), and synthetic patients and cohorts, in a light clinical theme with a dark patient-monitor mode. It **runs the engine in the browser**, so it needs no backend and deploys as a static site (free on Vercel); there is no login, tracking or third-party request.
+**Live demo: https://biodata-simulator.vercel.app**. A minimal, fast showcase lives in [`web/`](web/): a home page with a live patient monitor, a gallery and explorer for **every biosignal** (parameters, ground-truth labels, and the same data as FHIR and HL7), and synthetic patients and cohorts, in a light clinical theme with a dark patient-monitor mode. It **runs the engine in the browser**, so it needs no backend and deploys as a static site (free on Vercel); there is no login, tracking or third-party request.
 ```bash
 cd web && npm ci && npm run dev      # http://localhost:3000
 ```

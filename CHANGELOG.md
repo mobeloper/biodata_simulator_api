@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Roadmap: 28 frontend issues (#106-#133, label `web`) for the live web app: 5 good first issues, features (ECG paper mode, compare, monitor dashboard, worker, viewers, exports), quality (axe, Playwright, visual regression, Lighthouse CI, PWA) and an i18n discussion
+- Web app deployed at https://biodata-simulator.vercel.app (Vercel, root directory `web`); #92 closed as delivered, with follow-ups #104 (no third-party requests test) and #105 (optional API mode)
 - Web app (`web/`): minimal static Next.js showcase that runs the engine in the browser (home with a live patient monitor, signal gallery and explorer with FHIR/HL7/API tabs, patients and cohorts, design system page), light clinical and dark patient-monitor themes, CI workflow; design system documented in `docs/design-system.md`
 - Roadmap: 30 more issues in the existing milestones (FHIR read/search/transaction/profiles, API quality, realism and fairness, developer experience, reproducibility, release and quality automation) plus 3 discussion-only issues (#71-#103); backlog tables regenerated
 - Contributing: rules for contributing with the better-oss Claude Code plugin (install, graded claim/plan/PR steps, ship-gate manifest in `docs/better-oss/ship-manifest.md`) and explicit pull request rules in CONTRIBUTING.md and the README
