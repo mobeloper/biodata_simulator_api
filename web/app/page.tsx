@@ -76,6 +76,7 @@ export default function Home() {
           <div className="mt-5 flex flex-wrap gap-3">
             <a className={cn(buttonVariants({ variant: "outline" }))} href={`${GITHUB_URL}#readme`} rel="noreferrer">Read the docs</a>
             <Link className={cn(buttonVariants({ variant: "ghost" }))} href="/patients">Try patients and cohorts</Link>
+            <a className={cn(buttonVariants({ variant: "ghost" }))} href={`${GITHUB_URL}/blob/main/CITATION.cff`} rel="noreferrer">Cite this project (CITATION.cff)</a>
           </div>
         </div>
       </section>

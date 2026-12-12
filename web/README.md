@@ -59,3 +59,13 @@ The production site reports anonymous Core Web Vitals (LCP, INP, CLS, ...) to Ve
 - Keep pages as server components and put interactivity in small client components. `lib/controls.ts` pulls the whole OpenAPI document, so import it only from server components and pass specs down as props.
 - Charts must be accessible: an `aria-label` summary, shapes (not only colour) for markers, and a text alternative (the Data tab).
 - Every view must stay deterministic and shareable (state in the URL, defaults for everything).
+
+
+## Third-party request check
+
+`npm run test:build` (`scripts/check-no-third-party.mjs`) verifies that the static build (`web/out`) makes no third-party requests (`<script src>`, `<link href>`, `<img src>`, CSS `url(...)`/`@import`, or `fetch("http(s)://...")`).
+
+Documented allowlist (non-network namespace/schema URLs):
+- `http://www.w3.org/2000/svg` / `https://www.w3.org/2000/svg`
+- `http://www.w3.org/1999/xhtml`
+- `https://schema.org` / `http://schema.org`
