@@ -13,6 +13,8 @@
 ![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)
 [![GitHub stars](https://img.shields.io/github/stars/mobeloper/biodata_simulator_api?style=social)](https://github.com/mobeloper/biodata_simulator_api)
 
+<a href="https://www.producthunt.com/products/biodata-simulator?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-biodata-simulator" target="_blank" rel="noopener noreferrer"><img alt="Biodata Simulator - Healthcare AI - Realistic Synthetic Data and Patients | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1368998&amp;theme=light&amp;t=1797577520907"></a>
+
 **Self-hosted REST API that generates realistic, reproducible, synthetic patients and biosignals — for any age, either sex, healthy or sick — with no real humans and no PHI.**
 
 Use it to train and test healthcare AI models, AI agents and workflows; to test and validate apps, medical devices and EHR integrations; and to speed up compliance and time-to-market.
