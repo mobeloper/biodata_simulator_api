@@ -1,5 +1,5 @@
 import { generatePatient } from "../../engine/patient.js";
-import { runSignal, SIGNALS } from "../../engine/signals/registry.js";
+import { patientForSignals, runSignal, SIGNALS } from "../../engine/signals/registry.js";
 import { patientResource, conditionResources, vitalObservations, signalObservations } from "./resources.js";
 
 export const DEFAULT_ANCHOR = "2026-01-01T00:00:00Z";
@@ -37,8 +37,7 @@ export function patientBundle(params = {}, { baseUrl = "http://localhost:8080/fh
   const anchorDate = params.date ?? DEFAULT_ANCHOR;
   if (Number.isNaN(Date.parse(anchorDate))) throw new RangeError("date must be an ISO 8601 date-time");
   const signals = parseSignals(params.signals);
-  const num = (v) => (v !== undefined && v !== "" ? Number(v) : undefined);
-  const patient = generatePatient({ seed, age: num(params.age), sex: params.sex, condition: params.condition, severity: params.severity });
+  const patient = patientForSignals(params, seed, signals);
   return bundleOf(patientResources(patient, params, anchorDate, signals), anchorDate, baseUrl);
 }
 

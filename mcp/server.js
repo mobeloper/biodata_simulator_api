@@ -53,6 +53,8 @@ const cohortFields = {
   severity: z.enum(Object.keys(SEVERITY)).optional(),
 };
 const signalFields = {
+  height_cm: z.number().min(149).max(182).optional().describe("Spirometry: adult height in cm (age 18-85, default age 40)"),
+  bronchodilator: z.enum(["pre", "post"]).optional().describe("Spirometry: simulated phase, default pre"),
   hr: z.number().min(30).max(250).optional().describe("Heart rate bpm (default from patient/rhythm)"),
   rhythm: z.enum(RHYTHMS).optional().describe("Cardiac rhythm for ecg/ecg12/ppg/hrv/bp (default from condition, else sinus)"),
   fs: z.number().positive().optional().describe("Sampling rate Hz (ranges differ per signal)"),
@@ -74,7 +76,7 @@ const signalFields = {
 };
 
 // snake_case tool arguments -> the camelCase query-style params the engine expects
-const SNAKE = { duration_sec: "durationSec", ectopic_rate: "ectopicRate", apnea_index: "apneaIndex", dropout_rate: "dropoutRate", interval_min: "intervalMin", activity_level: "activityLevel", cgm_condition: "cgmCondition", age_min: "ageMin", age_max: "ageMax", female_pct: "femalePct" };
+const SNAKE = { height_cm: "heightCm", duration_sec: "durationSec", ectopic_rate: "ectopicRate", apnea_index: "apneaIndex", dropout_rate: "dropoutRate", interval_min: "intervalMin", activity_level: "activityLevel", cgm_condition: "cgmCondition", age_min: "ageMin", age_max: "ageMax", female_pct: "femalePct" };
 const toParams = (args) => Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined).map(([k, v]) => [SNAKE[k] ?? k, v]));
 
 const ok = (value) => ({ content: [{ type: "text", text: jsonText(value) }] });

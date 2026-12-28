@@ -1,7 +1,6 @@
-import { generatePatient } from "../../engine/patient.js";
 import { reference } from "../../engine/reference.js";
 import { hashSeed } from "../../engine/rng.js";
-import { runSignal, SIGNALS } from "../../engine/signals/registry.js";
+import { patientForSignals, runSignal, SIGNALS } from "../../engine/signals/registry.js";
 import { parseSignals } from "../fhir/bundle.js";
 import { birthDate } from "../fhir/resources.js";
 import { UCUM } from "../fhir/codes.js";
@@ -14,14 +13,13 @@ const CODING = { icd10: "I10C", snomed: "SCT", loinc: "LN", ucum: "UCUM", local:
 const DEFAULT_ANCHOR = "2026-01-01T00:00:00Z";
 const SYNTHETIC_NOTE = "SYNTHETIC DATA - NOT A REAL PATIENT";
 
-const num = (v) => (v !== undefined && v !== "" ? Number(v) : undefined);
 const controlId = (patient, kind) => `SYN${hashSeed(`${patient.id}:${kind}`).toString(16).toUpperCase().padStart(8, "0")}`;
 
-function context(params) {
+function context(params, signals = []) {
   const seed = params.seed ?? Date.now();
   const anchor = params.date ?? DEFAULT_ANCHOR;
   if (Number.isNaN(Date.parse(anchor))) throw new RangeError("date must be an ISO 8601 date-time");
-  const patient = params.patient ?? generatePatient({ seed, age: num(params.age), sex: params.sex, condition: params.condition, severity: params.severity }); // params.patient: reuse an existing patient (cohorts)
+  const patient = params.patient ?? patientForSignals(params, seed, signals); // params.patient: reuse an existing patient (cohorts)
   return { seed, patient, anchor: new Date(anchor).toISOString(), zsy: params.zsy !== "false" && params.zsy !== false };
 }
 
@@ -106,6 +104,14 @@ function signalObxs(name, r, anchor, startAt) {
     const fs = r.fs ?? 1 / (r.intervalMin * 60);
     push({ type: "NA", id: code(name, name === "cgm" ? "Continuous glucose readings" : `${name.toUpperCase()} waveform`), value: na(r.samples ?? r.values), unit: unitOf(r.unit) });
     note(`Sampling rate ${Math.round(fs * 1e4) / 1e4} Hz; ${(r.samples ?? r.values).length} samples${name === "cgm" ? "; empty component = sensor dropout" : ""}`);
+  } else if (name === "spirometry") {
+    push({ type: "NA", id: code("spirometry-volume", "Expired volume"), value: na(r.volumeL), unit: unitOf("L") });
+    push({ type: "NA", id: code("spirometry-flow", "Expiratory flow"), value: na(r.flowLps), unit: unitOf("L/s") });
+    note(`Sampling rate ${r.fs} Hz, simulated ${r.labels.pattern}, ${r.labels.bronchodilator}-bronchodilator`);
+    for (const [name, value, unit] of [["FEV1", r.metrics.fev1L, "L"], ["FVC", r.metrics.fvcL, "L"],
+      ["FEV1/FVC", r.metrics.fev1Fvc, "1"], ["PEF", r.metrics.pefLps, "L/s"], ["Height", r.heightCm, "cm"]]) {
+      push({ id: code(`spirometry-${name}`, name), value, unit: unitOf(unit) });
+    }
   } else if (name === "ecg12") {
     for (const lead of r.leadOrder) push({ type: "NA", id: code("ecg12", "12-lead ECG waveform"), sub: lead, value: na(r.leads[lead]), unit: unitOf("mV") });
     note(`Sampling rate ${r.fs} Hz; sub-ID = lead`);
@@ -124,8 +130,8 @@ function signalObxs(name, r, anchor, startAt) {
 
 /** ORU^R01 unsolicited observation result: one OBR for vitals/labs (+ one OBR per requested signal). */
 export function buildOru(params = {}) {
-  const { patient, seed, anchor, zsy: withZsy } = context(params);
   const signals = parseSignals(params.signals);
+  const { patient, seed, anchor, zsy: withZsy } = context(params, signals);
   const cls = params.patientClass ?? "O";
   if (!["I", "O", "E"].includes(cls)) throw new RangeError("patientClass must be I|O|E");
   const segs = [header("ORU", "R01", "ORU_R01", controlId(patient, "oru"), anchor), pid(patient, anchor), pv1(cls, anchor)];

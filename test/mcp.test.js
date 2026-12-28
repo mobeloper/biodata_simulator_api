@@ -48,6 +48,20 @@ test("list_capabilities, generate_patient (deterministic) and input validation e
   await close();
 });
 
+test("spirometry preview keeps matched curves and the full-manoeuvre metrics", async () => {
+  const { client, close } = await connect();
+  try {
+    const { signal } = (await call(client, "generate_signal", {
+      signal: "spirometry", seed: 1, age: 55, height_cm: 168, condition: "copd", bronchodilator: "post", max_samples: 8,
+    })).json;
+    assert.equal(signal.heightCm, 168);
+    assert.equal(signal.labels.bronchodilator, "post");
+    assert.equal(signal.volumeL.length, 8);
+    assert.equal(signal.flowLps.length, 8);
+    assert.ok(signal.metrics.fev1Fvc < 0.7);
+  } finally { await close(); }
+});
+
 test("generate_signal returns a short preview with stats, labels and a truncation note; max_samples controls it", async () => {
   const { client, close } = await connect();
   const r = (await call(client, "generate_signal", { signal: "ecg", seed: 1, duration_sec: 10, fs: 250, rhythm: "afib" })).json;

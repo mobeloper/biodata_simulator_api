@@ -16,8 +16,8 @@ const params = (req) => ({ ...req.query, ...(req.body && typeof req.body === "ob
 export function buildCohort(p, baseUrl = "http://localhost:8080/fhir") {
     const output = String(p.output ?? "json").toLowerCase();
     if (!OUTPUTS.includes(output)) throw new RangeError(`output must be one of ${OUTPUTS.join("|")}`);
-    const cp = cohortParams({ n: 10, ...p });
     const signals = parseSignals(p.signals);
+    const cp = cohortParams({ n: 10, ...p }, signals);
     if (signals.length && output === "json") throw new RangeError("signals are available with output=fhir|fhir-ndjson|hl7 (message=oru); for signal tables use /v1/export/signals/{name}");
     const message = String(p.message ?? "adt").toLowerCase();
     if (output === "hl7" && !["adt", "oru"].includes(message)) throw new RangeError("message must be adt|oru");

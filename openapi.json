@@ -141,6 +141,7 @@
                 "hrv",
                 "bp",
                 "cgm",
+                "spirometry",
                 "resp",
                 "spo2",
                 "accel",
@@ -163,6 +164,31 @@
           },
           {
             "$ref": "#/components/parameters/severity"
+          },
+          {
+            "name": "heightCm",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: standing height in cm. Ages 18-85 only (default age 40).",
+            "schema": {
+              "type": "number",
+              "minimum": 149,
+              "maximum": 182
+            }
+          },
+          {
+            "name": "bronchodilator",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: simulated bronchodilator phase.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pre",
+                "post"
+              ],
+              "default": "pre"
+            }
           },
           {
             "name": "hr",
@@ -507,6 +533,19 @@
                     "default": "adt",
                     "description": "output=hl7 only"
                   },
+                  "heightCm": {
+                    "type": "number",
+                    "minimum": 149,
+                    "maximum": 182
+                  },
+                  "bronchodilator": {
+                    "type": "string",
+                    "enum": [
+                      "pre",
+                      "post"
+                    ],
+                    "default": "pre"
+                  },
                   "signals": {
                     "type": "string",
                     "example": "ecg,cgm",
@@ -589,24 +628,22 @@
             "name": "ageMin",
             "in": "query",
             "required": false,
-            "description": "Minimum age.",
+            "description": "Minimum age (default 0, or 18 with spirometry).",
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 120,
-              "default": 0
+              "maximum": 120
             }
           },
           {
             "name": "ageMax",
             "in": "query",
             "required": false,
-            "description": "Maximum age.",
+            "description": "Maximum age (default 95, or 85 with spirometry).",
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 120,
-              "default": 95
+              "maximum": 120
             }
           },
           {
@@ -684,6 +721,31 @@
             "description": "Signals to include.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "heightCm",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: standing height in cm. Ages 18-85 only (default age 40).",
+            "schema": {
+              "type": "number",
+              "minimum": 149,
+              "maximum": 182
+            }
+          },
+          {
+            "name": "bronchodilator",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: simulated bronchodilator phase.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pre",
+                "post"
+              ],
+              "default": "pre"
             }
           },
           {
@@ -768,24 +830,22 @@
             "name": "ageMin",
             "in": "query",
             "required": false,
-            "description": "Minimum age.",
+            "description": "Minimum age (default 0, or 18 with spirometry).",
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 120,
-              "default": 0
+              "maximum": 120
             }
           },
           {
             "name": "ageMax",
             "in": "query",
             "required": false,
-            "description": "Maximum age.",
+            "description": "Maximum age (default 95, or 85 with spirometry).",
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 120,
-              "default": 95
+              "maximum": 120
             }
           },
           {
@@ -1031,6 +1091,19 @@
                     "default": "adt",
                     "description": "output=hl7 only"
                   },
+                  "heightCm": {
+                    "type": "number",
+                    "minimum": 149,
+                    "maximum": 182
+                  },
+                  "bronchodilator": {
+                    "type": "string",
+                    "enum": [
+                      "pre",
+                      "post"
+                    ],
+                    "default": "pre"
+                  },
                   "signals": {
                     "type": "string",
                     "example": "ecg,cgm",
@@ -1086,6 +1159,7 @@
                 "spo2",
                 "cgm",
                 "accel",
+                "spirometry",
                 "eeg",
                 "hrv",
                 "steps"
@@ -1108,24 +1182,22 @@
             "name": "ageMin",
             "in": "query",
             "required": false,
-            "description": "Minimum age.",
+            "description": "Minimum age (default 0, or 18 with spirometry).",
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 120,
-              "default": 0
+              "maximum": 120
             }
           },
           {
             "name": "ageMax",
             "in": "query",
             "required": false,
-            "description": "Maximum age.",
+            "description": "Maximum age (default 95, or 85 with spirometry).",
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 120,
-              "default": 95
+              "maximum": 120
             }
           },
           {
@@ -1181,6 +1253,31 @@
                 "parquet"
               ],
               "default": "csv"
+            }
+          },
+          {
+            "name": "heightCm",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: standing height in cm. Ages 18-85 only (default age 40).",
+            "schema": {
+              "type": "number",
+              "minimum": 149,
+              "maximum": 182
+            }
+          },
+          {
+            "name": "bronchodilator",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: simulated bronchodilator phase.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pre",
+                "post"
+              ],
+              "default": "pre"
             }
           },
           {
@@ -1488,6 +1585,7 @@
                 "spo2",
                 "cgm",
                 "accel",
+                "spirometry",
                 "eeg",
                 "hrv",
                 "steps"
@@ -1585,6 +1683,31 @@
         "summary": "Generate one synthetic patient as a FHIR R4 Bundle",
         "parameters": [
           {
+            "name": "heightCm",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: standing height in cm. Ages 18-85 only (default age 40).",
+            "schema": {
+              "type": "number",
+              "minimum": 149,
+              "maximum": 182
+            }
+          },
+          {
+            "name": "bronchodilator",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: simulated bronchodilator phase.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pre",
+                "post"
+              ],
+              "default": "pre"
+            }
+          },
+          {
             "$ref": "#/components/parameters/seed"
           },
           {
@@ -1606,7 +1729,7 @@
             "name": "signals",
             "in": "query",
             "required": false,
-            "description": "Comma-separated signals to include: ecg, ecg12, ppg, hrv, bp, cgm, resp, spo2, accel, steps, eeg.",
+            "description": "Comma-separated signals to include: ecg, ecg12, ppg, hrv, bp, cgm, spirometry, resp, spo2, accel, steps, eeg.",
             "schema": {
               "type": "string",
               "example": "ecg,cgm"
@@ -1959,6 +2082,31 @@
                 "json"
               ],
               "default": "er7"
+            }
+          },
+          {
+            "name": "heightCm",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: standing height in cm. Ages 18-85 only (default age 40).",
+            "schema": {
+              "type": "number",
+              "minimum": 149,
+              "maximum": 182
+            }
+          },
+          {
+            "name": "bronchodilator",
+            "in": "query",
+            "required": false,
+            "description": "Spirometry: simulated bronchodilator phase.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pre",
+                "post"
+              ],
+              "default": "pre"
             }
           },
           {
@@ -2413,6 +2561,20 @@
           "unit": {
             "type": "string"
           },
+          "volumeL": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Spirometry: expired volume in L at i / fs, including t=0 and 8 s."
+          },
+          "flowLps": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Spirometry: expiratory flow in L/s at the same indices as volumeL."
+          },
           "samples": {
             "type": "array",
             "items": {
@@ -2447,7 +2609,7 @@
           },
           "metrics": {
             "type": "object",
-            "description": "Summary metrics (HRV, CGM time-in-range, SpO2, BP, EEG band power ...)."
+            "description": "Summary metrics (HRV, CGM time-in-range, SpO2, BP, EEG band power, spirometry fev1L/fvcL/fev1Fvc/pefLps ...)."
           }
         }
       },

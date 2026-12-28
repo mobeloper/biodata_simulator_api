@@ -5,7 +5,7 @@ import { getSignalDefs } from "@/lib/signals";
 
 export const metadata: Metadata = {
   title: "Biosignals",
-  description: "Every biosignal the Biodata Simulator can generate: ECG, 12-lead ECG, PPG, HRV, blood pressure, respiration, SpO2, CGM glucose, EEG, accelerometer and steps.",
+  description: "Every biosignal the Biodata Simulator can generate: ECG, 12-lead ECG, PPG, HRV, blood pressure, respiration, spirometry, SpO2, CGM glucose, EEG, accelerometer and steps.",
   alternates: { canonical: "/signals/" },
 };
 

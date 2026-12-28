@@ -117,6 +117,18 @@ export function signalObservations(name, r, patient, { anchorDate }) {
   }
   const eff = period(t0, r.durationSec);
   const hz = (fs) => 1000 / fs;
+  if (name === "spirometry") {
+    const m = r.metrics;
+    return [{ ...base, id: id(name), code: sigCode(name), effectivePeriod: eff, component: [
+      comp("spirometry-volume", "Expired volume", { valueSampledData: sampledData(r.volumeL, hz(r.fs), "L") }),
+      comp("spirometry-flow", "Expiratory flow", { valueSampledData: sampledData(r.flowLps, hz(r.fs), "L/s") }),
+      metricComp("fev1L", m.fev1L, "L"), metricComp("fvcL", m.fvcL, "L"),
+      metricComp("fev1Fvc", m.fev1Fvc, "1"), metricComp("pefLps", m.pefLps, "L/s"),
+      metricComp("heightCm", r.heightCm, "cm"),
+      comp("spirometry-pattern", "Simulated pattern", { valueString: r.labels.pattern }),
+      comp("spirometry-bronchodilator", "Bronchodilator phase", { valueString: r.labels.bronchodilator }),
+    ] }];
+  }
   if (name === "ecg12") {
     return [{ ...base, id: id("ecg12"), code: sigCode("ecg12"), effectivePeriod: eff,
       component: r.leadOrder.map((lead) => comp(`lead-${lead}`, `Lead ${lead}`, { valueSampledData: sampledData(r.leads[lead], hz(r.fs), "mV") })) }];

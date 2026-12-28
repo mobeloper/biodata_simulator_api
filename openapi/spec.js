@@ -35,9 +35,14 @@ export function buildSpec(opts = {}) {
 }
 
 function buildBaseSpec({ version = "1.0.0", serverUrl = "/" } = {}) {
+  const spirometryParams = [
+    p("heightCm", { type: "number", minimum: 149, maximum: 182 }, "Spirometry: standing height in cm. Ages 18-85 only (default age 40)."),
+    p("bronchodilator", { type: "string", enum: ["pre", "post"], default: "pre" }, "Spirometry: simulated bronchodilator phase."),
+  ];
   const signalParams = [
     "seed", "age", "sex", "condition", "severity",
   ].map(ref).concat([
+    ...spirometryParams,
     p("hr", { type: "number", minimum: 30, maximum: 250 }, "Heart rate (bpm). Default comes from the patient (if age/sex/condition given) or the rhythm."),
     p("rhythm", { type: "string", enum: RHYTHMS }, "Cardiac rhythm for ecg/ecg12/ppg/hrv/bp. Defaults to the patient's rhythm trait (e.g. condition=afib), else `sinus`."),
     p("fs", { type: "number" }, "Sampling rate (Hz). Ranges differ by signal (e.g. ecg 50-1000, ppg 25-500, eeg 64-512)."),
@@ -60,8 +65,8 @@ function buildBaseSpec({ version = "1.0.0", serverUrl = "/" } = {}) {
   ]);
   const cohortParams = [
     p("n", { type: "integer", minimum: 1, maximum: MAX_COHORT, default: 100 }, "Number of patients."),
-    p("ageMin", { type: "integer", minimum: 0, maximum: 120, default: 0 }, "Minimum age."),
-    p("ageMax", { type: "integer", minimum: 0, maximum: 120, default: 95 }, "Maximum age."),
+    p("ageMin", { type: "integer", minimum: 0, maximum: 120 }, "Minimum age (default 0, or 18 with spirometry)."),
+    p("ageMax", { type: "integer", minimum: 0, maximum: 120 }, "Maximum age (default 95, or 85 with spirometry)."),
     p("femalePct", { type: "number", minimum: 0, maximum: 100, default: 50 }, "Percent female."),
     p("mix", { type: "string", example: "type2_diabetes:0.2,hypertension:0.3" }, "Condition prevalence `condition:fraction,...` (fractions sum <= 1; the rest are healthy). In a POST body this may also be an object."),
     p("severity", { type: "string", enum: Object.keys(SEVERITY) }, "Fix the severity for everyone (default: a mild/moderate/severe mix)."),
@@ -75,11 +80,12 @@ function buildBaseSpec({ version = "1.0.0", serverUrl = "/" } = {}) {
       severity: { type: "string", enum: Object.keys(SEVERITY) },
       output: { type: "string", enum: ["json", "fhir", "fhir-ndjson", "hl7"], default: "json" },
       message: { type: "string", enum: ["adt", "oru"], default: "adt", description: "output=hl7 only" },
+      ...Object.fromEntries(spirometryParams.map(({ name, schema }) => [name, schema])),
       signals: { type: "string", example: "ecg,cgm", description: "output=fhir|fhir-ndjson|hl7(oru) only" },
       date: { type: "string", format: "date-time" },
     },
   };
-  const fhirParams = [ref("seed"), ref("age"), ref("sex"), ref("condition"), ref("severity"), ref("date"),
+  const fhirParams = [...spirometryParams, ref("seed"), ref("age"), ref("sex"), ref("condition"), ref("severity"), ref("date"),
     p("signals", { type: "string", example: "ecg,cgm" }, `Comma-separated signals to include: ${SIGNAL_NAMES.join(", ")}.`)];
 
   const generateOp = (summary) => ({
@@ -128,7 +134,7 @@ function buildBaseSpec({ version = "1.0.0", serverUrl = "/" } = {}) {
         post: { tags: ["Cohorts"], summary: "Generate a cohort of synthetic patients", description: `Deterministic cohort (patient i has seed \`<seed>-<i>\`). \`output\`: \`json\` (patients + summary statistics, n <= 1000), \`fhir\` (Bundle, n <= 500; <= 25 with signals), \`fhir-ndjson\` (n <= 5000; <= 100 with signals), \`hl7\` (FHS/BHS batch of ADT or ORU messages, n <= 2000; <= 25 with signals). For larger cohorts use /v1/export. Max n overall: ${MAX_COHORT}.`,
           requestBody: { required: true, content: { "application/json": { schema: cohortBody } } },
           responses: { 200: { description: "Cohort in the requested output.", headers: SYNTH, content: { "application/json": { schema: schemaRef("Cohort") }, "application/fhir+json": { schema: schemaRef("FhirBundle") }, "application/fhir+ndjson": { schema: { type: "string" } }, "x-application/hl7-v2+er7": { schema: { type: "string" } } } }, 400: err() } },
-        get: { tags: ["Cohorts"], summary: "Same as POST, with query parameters", parameters: [...cohortParams, p("output", { type: "string", enum: ["json", "fhir", "fhir-ndjson", "hl7"], default: "json" }, "Output."), p("message", { type: "string", enum: ["adt", "oru"] }, "output=hl7 message type."), p("signals", { type: "string" }, "Signals to include."), ref("date")],
+        get: { tags: ["Cohorts"], summary: "Same as POST, with query parameters", parameters: [...cohortParams, p("output", { type: "string", enum: ["json", "fhir", "fhir-ndjson", "hl7"], default: "json" }, "Output."), p("message", { type: "string", enum: ["adt", "oru"] }, "output=hl7 message type."), p("signals", { type: "string" }, "Signals to include."), ...spirometryParams, ref("date")],
           responses: { 200: { description: "Cohort.", headers: SYNTH, content: { "application/json": { schema: schemaRef("Cohort") } } }, 400: err() } },
       },
       "/v1/export": { get: { tags: ["Export"], summary: "Formats, styles, parameters and column schemas", description: "Machine-readable description of every export table; useful for agents and tools.", responses: { 200: json({ type: "object", additionalProperties: true }) } } },
@@ -144,7 +150,7 @@ function buildBaseSpec({ version = "1.0.0", serverUrl = "/" } = {}) {
         responses: { 200: { description: "searchset Bundle.", content: { "application/fhir+json": { schema: schemaRef("FhirBundle") } } }, 400: { description: "OperationOutcome", content: { "application/fhir+json": { schema: schemaRef("OperationOutcome") } } } } } },
       "/hl7/adt": { get: { tags: ["HL7 v2"], summary: "ADT message (HL7 v2.5.1)", parameters: [...hl7Params, p("event", { type: "string", enum: Object.keys(ADT_EVENTS), default: "A01" }, "Trigger event.")],
         responses: { 200: { description: "ER7 message (`\\r` segment separators) or JSON segments.", content: { "x-application/hl7-v2+er7": { schema: { type: "string" } }, "application/json": { schema: { type: "object" } } } }, 400: { description: "Invalid parameters", content: { "text/plain": { schema: { type: "string" } } } } } } },
-      "/hl7/oru": { get: { tags: ["HL7 v2"], summary: "ORU^R01 observation result message (vitals, labs and optional signals as NA waveforms)", parameters: [...hl7Params, p("signals", { type: "string", example: "ecg,cgm" }, "Signals to include.")],
+      "/hl7/oru": { get: { tags: ["HL7 v2"], summary: "ORU^R01 observation result message (vitals, labs and optional signals as NA waveforms)", parameters: [...hl7Params, ...spirometryParams, p("signals", { type: "string", example: "ecg,cgm" }, "Signals to include.")],
         responses: { 200: { description: "ER7 message or JSON segments.", content: { "x-application/hl7-v2+er7": { schema: { type: "string" } }, "application/json": { schema: { type: "object" } } } }, 400: { description: "Invalid parameters", content: { "text/plain": { schema: { type: "string" } } } } } } },
       "/health/mock/v1": { get: { tags: ["Legacy"], summary: "Legacy static mock payload (random vitals + fixtures)", deprecated: true, responses: { 200: json({ type: "object", additionalProperties: true }) } } },
       "/health/activity/v1": { get: { tags: ["Legacy"], summary: "Metriport activity proxy (requires METRIPORT_API_KEY)", deprecated: true, parameters: [p("uid", { type: "string" }, "Metriport user id")], responses: { 200: json({ type: "object" }), 503: err("Proxy disabled: METRIPORT_API_KEY not set.") } } },
@@ -174,9 +180,11 @@ function buildBaseSpec({ version = "1.0.0", serverUrl = "/" } = {}) {
         },
         SignalResult: { type: "object", required: ["synthetic", "seed"], additionalProperties: true,
           properties: { synthetic: { const: true }, seed: { type: ["string", "integer"] }, fs: { type: "number" }, durationSec: { type: "number" }, unit: { type: "string" },
+            volumeL: { type: "array", items: { type: "number" }, description: "Spirometry: expired volume in L at i / fs, including t=0 and 8 s." },
+            flowLps: { type: "array", items: { type: "number" }, description: "Spirometry: expiratory flow in L/s at the same indices as volumeL." },
             samples: { type: "array", items: { type: ["number", "null"] }, description: "Single-channel waveforms (ecg, ppg, bp, resp, spo2, eeg)." },
             leads: { type: "object", description: "ecg12: lead name -> samples." }, axes: { type: "object", description: "accel: x, y, z." }, values: { type: "array", items: { type: ["number", "null"] }, description: "cgm readings (null = dropout)." },
-            labels: { type: "object", description: "Ground-truth labels (r peaks, beat types, apnea events, steps, meals, EEG events ...)." }, metrics: { type: "object", description: "Summary metrics (HRV, CGM time-in-range, SpO2, BP, EEG band power ...)." } } },
+            labels: { type: "object", description: "Ground-truth labels (r peaks, beat types, apnea events, steps, meals, EEG events ...)." }, metrics: { type: "object", description: "Summary metrics (HRV, CGM time-in-range, SpO2, BP, EEG band power, spirometry fev1L/fvcL/fev1Fvc/pefLps ...)." } } },
         Cohort: { type: "object", properties: { id: { type: "string", example: "cohort-6d443a49" }, synthetic: { const: true }, params: { type: "object" }, summary: { type: "object", description: "n, sex counts, age mean/min/max, condition and severity counts, mean vitals." }, patients: { type: "array", items: schemaRef("Patient") } } },
         FhirBundle: { type: "object", required: ["resourceType", "type"], properties: { resourceType: { const: "Bundle" }, type: { type: "string", enum: ["collection", "searchset"] }, entry: { type: "array", items: { type: "object", properties: { fullUrl: { type: "string" }, resource: { type: "object", required: ["resourceType"] } } } } } },
         OperationOutcome: { type: "object", required: ["resourceType", "issue"], properties: { resourceType: { const: "OperationOutcome" }, issue: { type: "array", items: { type: "object", properties: { severity: { type: "string" }, code: { type: "string" }, diagnostics: { type: "string" } } } } } },

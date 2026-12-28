@@ -4,9 +4,12 @@ import { runSignal, SIGNALS } from "../../engine/signals/registry.js";
 // A "table" is { columns: [{name, type}], chunks: iterator of row-object arrays (one chunk per patient) }.
 // type: string | int | double | bool. null/undefined = missing value.
 const num = (v) => (v !== undefined && v !== "" ? Number(v) : undefined);
-export function cohortParams(q) {
+export function cohortParams(q, signals = []) {
+  const spirometry = signals.includes("spirometry");
+  const ageMin = num(q.ageMin) ?? (spirometry ? 18 : 0), ageMax = num(q.ageMax) ?? (spirometry ? 85 : 95);
+  if (spirometry && (ageMin < 18 || ageMax > 85)) throw new RangeError("spirometry requires cohort ages 18-85");
   return {
-    seed: q.seed ?? 1, n: num(q.n) ?? 100, ageMin: num(q.ageMin) ?? 0, ageMax: num(q.ageMax) ?? 95,
+    seed: q.seed ?? 1, n: num(q.n) ?? 100, ageMin, ageMax,
     femalePct: num(q.femalePct) ?? 50, mix: parseMix(q.mix), severity: q.severity || undefined,
   };
 }
@@ -64,6 +67,13 @@ const SPEC = {
   accel: { columns: [...base, C("x_g", "double"), C("y_g", "double"), C("z_g", "double"), C("step", "bool")],
     rows: (id, r) => { const st = set(r.labels.stepTimes.map((t) => Math.round(t * r.fs)));
       return r.axes.x.map((x, i) => ({ patient_id: id, sample_index: i, time_s: r4(i / r.fs), x_g: x, y_g: r.axes.y[i], z_g: r.axes.z[i], step: st.has(i) })); } },
+  spirometry: { columns: [...base, C("volume_l", "double"), C("flow_lps", "double"), C("height_cm", "double"), C("pattern", "string"), C("bronchodilator", "string"),
+    C("fev1_l", "double"), C("fvc_l", "double"), C("fev1_fvc", "double"), C("pef_lps", "double")],
+    rows: (id, r) => r.volumeL.map((volume, i) => ({
+      patient_id: id, sample_index: i, time_s: i / r.fs, volume_l: volume, flow_lps: r.flowLps[i], height_cm: r.heightCm,
+      pattern: r.labels.pattern, bronchodilator: r.labels.bronchodilator, fev1_l: r.metrics.fev1L, fvc_l: r.metrics.fvcL,
+      fev1_fvc: r.metrics.fev1Fvc, pef_lps: r.metrics.pefLps,
+    })) },
   eeg: { columns: [...base, C("uv", "double"), C("event", "string")],
     rows: (id, r) => r.samples.map((v, i) => { const t = i / r.fs; const e = r.labels.events.find((ev) => t >= ev.start && t < ev.end); return { patient_id: id, sample_index: i, time_s: r4(t), uv: v, event: e?.type ?? null }; }) },
   hrv: { columns: [C("patient_id", "string"), C("beat_index", "int"), C("beat_time_s", "double"), C("rr_ms", "double"), C("beat_type", "string")],
@@ -77,7 +87,7 @@ export const EXPORT_SIGNALS = Object.keys(SPEC);
 /** One signal for every patient in the cohort (patient-derived rhythm/apnea/baselines flow in via the registry). */
 export function signalsTable(name, q) {
   if (!SIGNALS[name] || !SPEC[name]) throw new RangeError(`unknown signal: ${name}. Available: ${EXPORT_SIGNALS.join(", ")}`);
-  const params = cohortParams(q);
+  const params = cohortParams(q, [name]);
   const spec = SPEC[name];
   const chunks = (function* () {
     for (const p of cohortPatients(params)) {

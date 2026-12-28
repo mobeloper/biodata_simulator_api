@@ -15,7 +15,7 @@ test("FHIR samples: every condition and signal covered, valid JSON, tagged synth
   const files = list("fhir", ".json");
   assert.ok(files.length >= 25, String(files.length));
   for (const c of ["afib", "sleep_apnea", "type2_diabetes", "healthy", "sepsis"]) assert.ok(files.includes(`patient-${c}.json`), c);
-  for (const s of ["ecg", "ecg12", "ppg", "hrv", "bp", "cgm", "resp", "spo2", "accel", "steps", "eeg"]) assert.ok(files.includes(`signal-${s}.json`), s);
+  for (const s of ["ecg", "ecg12", "ppg", "hrv", "bp", "cgm", "resp", "spo2", "accel", "steps", "eeg", "spirometry"]) assert.ok(files.includes(`signal-${s}.json`), s);
   for (const f of files) {
     const j = JSON.parse(fs.readFileSync(path.join(out, "fhir", f), "utf8"));
     assert.ok(j.resourceType, f);
@@ -27,7 +27,7 @@ test("HL7 samples: every ADT event and signal, CR separators only, one MSH each,
   const files = list("hl7", ".hl7");
   assert.ok(files.length >= 40, String(files.length));
   for (const ev of ["A01", "A03", "A04", "A08"]) assert.ok(files.some((f) => f.startsWith(`adt-${ev}-`)), ev);
-  for (const s of ["ecg", "ecg12", "cgm", "steps", "eeg"]) assert.ok(files.includes(`oru-${s}.hl7`), s);
+  for (const s of ["ecg", "ecg12", "cgm", "steps", "eeg", "spirometry"]) assert.ok(files.includes(`oru-${s}.hl7`), s);
   for (const f of files) {
     const t = fs.readFileSync(path.join(out, "hl7", f), "utf8");
     assert.ok(!t.includes("\n"), `${f} contains LF`);

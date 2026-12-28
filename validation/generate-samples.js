@@ -23,6 +23,7 @@ const writeHl7 = (name, er7) => fs.writeFileSync(path.join(hl7Dir, `${name}.hl7`
 const PARAMS = {
   ecg: { durationSec: 3, fs: 100 }, ecg12: { durationSec: 2, fs: 100 }, ppg: { durationSec: 3, fs: 50 }, hrv: { durationSec: 30 },
   bp: { durationSec: 3, fs: 50 }, cgm: { days: 1 }, resp: { durationSec: 30, fs: 10 }, spo2: { durationSec: 60, fs: 1 },
+  spirometry: { heightCm: 168, bronchodilator: "post" },
   accel: { durationSec: 3, fs: 25 }, steps: { days: 2 }, eeg: { durationSec: 2, fs: 128 },
 };
 const ALL = { durationSec: 5, days: 1 }; // no shared fs: each signal uses its own default
@@ -45,7 +46,7 @@ for (const [i, p] of people.entries()) {
   for (const event of ["A01", "A03", "A04", "A08"]) writeHl7(`adt-${event}-${i}`, buildAdt({ ...p, event, condition: Object.keys(conditions)[(i + 1) % 11] }).er7);
   writeHl7(`oru-vitals-${i}`, buildOru({ ...p, condition: Object.keys(conditions)[(i * 2) % 11] }).er7);
 }
-for (const s of ["ecg", "ecg12", "ppg", "hrv", "bp", "cgm", "resp", "spo2", "accel", "steps", "eeg"]) writeHl7(`oru-${s}`, buildOru({ ...people[3], signals: s, ...PARAMS[s] }).er7);
+for (const s of Object.keys(SIGNALS)) writeHl7(`oru-${s}`, buildOru({ ...people[3], signals: s, ...PARAMS[s] }).er7);
 // a cohort batch is split into its messages (HAPI parses single messages; FHS/BHS framing is checked by unit tests)
 const batch = buildCohort({ seed: 5, n: 6, mix: "afib:0.5", output: "hl7", message: "oru" }).body;
 batch.split("\r").filter((l) => l).reduce((msgs, l) => { if (l.startsWith("MSH|")) msgs.push([]); if (msgs.length && !/^(FHS|BHS|BTS|FTS)\|/.test(l)) msgs.at(-1).push(l); return msgs; }, [])

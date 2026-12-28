@@ -10,7 +10,7 @@ import { GithubIcon } from "@/components/ui/icons";
 import { GITHUB_URL, cn } from "@/lib/utils";
 
 const FEATURES = [
-  { icon: Activity, title: "11 biosignals", body: "ECG (single and 12-lead), PPG, HRV, blood pressure, respiration, SpO2, CGM glucose, EEG, accelerometer and steps, with ground-truth labels." },
+  { icon: Activity, title: "12 biosignals", body: "ECG (single and 12-lead), PPG, HRV, blood pressure, respiration, spirometry, SpO2, CGM glucose, EEG, accelerometer and steps, with ground-truth labels." },
   { icon: FileJson, title: "FHIR R4 and HL7 v2", body: "The same patient as a FHIR Bundle or an HL7 ADT/ORU message. Checked in CI by the official FHIR validator and HAPI." },
   { icon: Database, title: "Cohorts and export", body: "Thousands of patients with a chosen condition mix, as CSV, NDJSON, JSONL or Parquet, with labels ready for training." },
   { icon: Bot, title: "Built for AI agents", body: "An MCP server and an OpenAPI spec let agents generate and export data on demand." },

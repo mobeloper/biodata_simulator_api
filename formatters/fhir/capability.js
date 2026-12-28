@@ -19,7 +19,7 @@ export const generateOperationDefinition = (baseUrl) => ({
   code: "generate", system: true, type: false, instance: false,
   description: `Generate one synthetic patient as a collection Bundle. Optional signals: ${Object.keys(SIGNALS).join(", ")}.`,
   parameter: [
-    ...["seed", "age", "sex", "condition", "severity", "date", "signals", "durationSec", "fs", "_format"].map((name) => ({ name, use: "in", min: 0, max: "1", type: "string" })),
+    ...["seed", "age", "sex", "condition", "severity", "date", "signals", "durationSec", "fs", "heightCm", "bronchodilator", "_format"].map((name) => ({ name, use: "in", min: 0, max: "1", type: "string" })),
     { name: "return", use: "out", min: 1, max: "1", type: "Bundle" },
   ],
 });

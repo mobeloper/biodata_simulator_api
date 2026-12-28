@@ -19,7 +19,7 @@
 
 Use it to train and test healthcare AI models, AI agents and workflows; to test and validate apps, medical devices and EHR integrations; and to speed up compliance and time-to-market.
 
-> **Status: alpha.** The generators (patients, 11 biosignals, cohorts), FHIR R4 and HL7 v2.5.1 output, bulk export, OpenAPI docs and an MCP server all work and are covered by unit tests. What is **not** done: FHIR/HL7 output has not been run through the official validators, clinical reference ranges have not been reviewed by clinicians, and the Docker image has not been build-verified or published. See the status table and [ROADMAP.md](ROADMAP.md).
+> **Status: alpha.** The generators (patients, 12 biosignals, cohorts), FHIR R4 and HL7 v2.5.1 output, bulk export, OpenAPI docs and an MCP server all work and are covered by unit tests. What is **not** done: FHIR/HL7 output has not been run through the official validators, clinical reference ranges have not been reviewed by clinicians, and the Docker image has not been build-verified or published. See the status table and [ROADMAP.md](ROADMAP.md).
 
 ## Why synthetic data?
 - **No PHI, no consent, no data-sharing agreements** — every record is generated from parametric clinical models and flagged `synthetic: true`.
@@ -35,7 +35,7 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Deterministic seeds (same seed + parameters = identical output) | ✅ |
 | Patients: age/sex-specific vitals and labs (HR, RR, BP, SpO2, temperature, glucose, HbA1c) | ✅ |
 | 10 condition profiles plus healthy, with severity (hypertension, type 1/2 diabetes, COPD, asthma, heart failure, AFib, sleep apnea, fever, sepsis) | ✅ |
-| Biosignals: ECG (single and 12-lead; sinus, bradycardia, tachycardia, AFib, VT, PVC, PAC), PPG, HRV, BP waveform, respiration, SpO2, CGM, accelerometer, steps, EEG bands. Ground-truth labels and noise/dropout options | ✅ |
+| Biosignals: ECG (single and 12-lead; sinus, bradycardia, tachycardia, AFib, VT, PVC, PAC), PPG, HRV, BP waveform, respiration, spirometry, SpO2, CGM, accelerometer, steps, EEG bands. Ground-truth labels and noise/dropout options | ✅ |
 | Shared physiology: ECG/PPG/HRV/BP use the same beat times; respiration and SpO2 share apnea events; a patient's condition drives their signals | ✅ |
 | Cohorts: `POST /v1/cohorts` (up to 50,000 patients) as JSON with summary statistics, FHIR Bundle/NDJSON or HL7 batch | ✅ |
 | Bulk export: CSV, NDJSON, JSONL, Parquet for patients or any signal (tidy rows with label columns); JSONL `text`/`chat` styles for LLM use | ✅ |
@@ -46,7 +46,7 @@ Use it to train and test healthcare AI models, AI agents and workflows; to test 
 | Web app (`web/`): signal gallery and explorer, patients and cohorts, FHIR/HL7 views, design system; runs the engine in the browser, static, deployable free on Vercel | ✅ live at https://biodata-simulator.vercel.app |
 | CI (tests on Node 20/22, `npm audit` and OpenAPI-freshness checks) | ✅ green on `main` (no lint step yet) |
 | Dockerfile and docker-compose | ⚠️ written, never build-verified; no published image |
-| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ both blocking checks green (live badge above): FHIR 27 resources/bundles with 0 errors, HL7 47/47 messages, all 6 negative controls rejected. The informational terminology check still fails ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)) |
+| External validation in CI: official HL7 FHIR Validator (R4) and HAPI (HL7 v2.5.1), with negative controls | ✅ both blocking checks green (live badge above): FHIR 28 resources/bundles with 0 errors, HL7 48/48 messages, all 6 negative controls rejected. The informational terminology check still fails ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)) |
 | Extra FHIR resources (Encounter, MedicationStatement, DiagnosticReport, Device), bulk `$export` | 🗓 |
 | HL7 v2 orders/results flows (ORM), more ADT events | 🗓 |
 | More conditions, labs and medications (obesity, CKD, anemia, lipids); longitudinal timelines | 🗓 |
@@ -89,7 +89,7 @@ flowchart TB
         direction LR
         COHORT["Cohorts<br/>N patients, mix of conditions"]
         PATIENT["Patients<br/>vitals, labs, traits"]
-        SIGNALS["Signals registry<br/>11 generators"]
+        SIGNALS["Signals registry<br/>12 generators"]
         CORE["Core models<br/>seeded RNG, age and sex<br/>reference ranges, condition profiles"]
     end
 
@@ -144,6 +144,7 @@ flowchart LR
 
     PATIENT -->|"rhythm, heart rate"| BEATS["Beat times<br/>sinus, AFib, VT, PVC, PAC"]
     PATIENT -->|"apnea index"| BREATH["Breathing model<br/>breaths and apnea events"]
+    PATIENT -->|"age, sex, COPD or asthma"| SPIRO["Spirometry"]
     PATIENT -.->|"age, when given"| ACTIVITY["Activity timeline<br/>rest, walk, run"]
     PATIENT -->|"diabetes profile"| GLUCOSE["Glucose model<br/>meals, insulin, sensor lag"]
     STATE["Chosen brain state<br/>eyes closed, N1-N3, REM, seizure"] --> EEG["EEG bands"]
@@ -161,7 +162,7 @@ flowchart LR
     classDef model fill:#fff8c5,stroke:#9a6700,color:#1f2328
     classDef signal fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     class BEATS,BREATH,ACTIVITY,GLUCOSE model
-    class ECG,PPG,HRV,BP,RESP,SPO2,ACCEL,STEPS,CGM,EEG signal
+    class ECG,PPG,HRV,BP,RESP,SPIRO,SPO2,ACCEL,STEPS,CGM,EEG signal
 ```
 
 ### One request, end to end
@@ -188,7 +189,7 @@ sequenceDiagram
 | Path | Role |
 |---|---|
 | `server.js`, `routes/`, `controllers/` | Express REST API; the legacy Metriport proxy routes are optional |
-| `engine/` | Seeded models: patients, cohorts, condition profiles, reference ranges, 11 signal generators (`engine/signals/`) |
+| `engine/` | Seeded models: patients, cohorts, condition profiles, reference ranges, 12 signal generators (`engine/signals/`) |
 | `formatters/fhir`, `formatters/hl7v2`, `formatters/export` | FHIR R4, HL7 v2.5.1 (incl. MLLP) and CSV/NDJSON/JSONL/Parquet output |
 | `mcp/` | MCP server for AI agents (stdio, optional Streamable HTTP) |
 | `web/` | Static Next.js web app (design system, signal explorer, patients) that runs the engine in the browser |
@@ -241,7 +242,17 @@ curl "http://localhost:8080/v1/patients?seed=1&age=60&sex=female&condition=type2
 ```
 Query parameters: `seed`, `age` (0–120), `sex` (`female|male`), `condition`, `severity` (`mild|moderate|severe`). Conditions today: healthy, hypertension, type1/type2 diabetes, COPD, asthma, heart failure, fever, sepsis.
 
-Signals: `GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg}` (BP: `sbp`, `dbp`; accel: `activity=rest|walk|run|mixed`; steps: `days`, `activityLevel`; EEG: `state=awake_eyes_open|awake_eyes_closed|drowsy|n1|n2|n3|rem|seizure_3hz`; CGM: `condition=healthy|prediabetes|type1_diabetes|type2_diabetes`, `days`, `intervalMin`; resp/spo2: `rr`, `apneaIndex`, `baseline`). Pass `age/sex/condition` (e.g. `afib`, `sleep_apnea`) to derive rhythm, apnea and baselines from a generated patient. Rhythm example: `GET /v1/signals/{ecg,ppg,hrv}?seed=1&durationSec=10&rhythm=sinus` (rhythm: `sinus|bradycardia|tachycardia|afib|vtach|pvc|pac`; optional `hr`, `fs`, `noise`, `ectopicRate`). ECG, PPG and HRV with the same seed/hr/rhythm share identical beat times. ECG returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
+Signals: `GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spirometry,spo2,accel,steps,eeg}` (BP: `sbp`, `dbp`; accel: `activity=rest|walk|run|mixed`; steps: `days`, `activityLevel`; EEG: `state=awake_eyes_open|awake_eyes_closed|drowsy|n1|n2|n3|rem|seizure_3hz`; CGM: `condition=healthy|prediabetes|type1_diabetes|type2_diabetes`, `days`, `intervalMin`; resp/spo2: `rr`, `apneaIndex`, `baseline`). Pass `age/sex/condition` (e.g. `afib`, `sleep_apnea`) to derive rhythm, apnea and baselines from a generated patient. Rhythm example: `GET /v1/signals/{ecg,ppg,hrv}?seed=1&durationSec=10&rhythm=sinus` (rhythm: `sinus|bradycardia|tachycardia|afib|vtach|pvc|pac`; optional `hr`, `fs`, `noise`, `ectopicRate`). ECG, PPG and HRV with the same seed/hr/rhythm share identical beat times. ECG returns `samples` (mV) plus ground-truth `labels.rPeaks`; pass `age/sex/condition` instead of `hr` to derive heart rate from a generated patient.
+
+### Synthetic spirometry
+
+`GET /v1/signals/spirometry?seed=7&age=55&sex=female&heightCm=165&condition=asthma&bronchodilator=pre`
+
+Repeat with the same seed and `bronchodilator=post` to simulate a response. Plot `volumeL[i]` against `i / fs` for the volume–time curve and `flowLps[i]` against `volumeL[i]` for the expiratory flow–volume curve. Both cover one forced expiration from 0 to 8 seconds at a fixed 100 Hz, including both endpoints. The four metrics come from these samples. The labels identify the pattern, phase and indices for peak flow and one second.
+
+The reference means use the sex-specific linear equations (intercept + age in years × age coefficient + height in cm × height coefficient) in [Bouti et al., table 2](https://doi.org/10.7759/cureus.61095) (Moroccan adults, CC BY 4.0). Inputs use a shared range of 18–85 years and 149–182 cm. Single requests default to 40 years and a seeded height. For linked cohort exports, use the same explicit `ageMin` and `ageMax` on both the patient and signal requests. Spirometry cohorts default to 18–85.
+
+The engine combines a short rise to peak flow with fast and slow emptying. The COPD and asthma profiles lower the ratio and produce a [scooped expiratory limb](https://pmc.ncbi.nlm.nih.gov/articles/PMC5732561/). The severity shifts, pre/post differences and ratio bounds are synthetic test settings. They have no diagnostic or treatment interpretation.
 
 Legacy endpoints remain available: `/health/mock/v1`, and the optional Metriport proxy routes (`/health/activity|sleep`, `/auth/*`), which need `METRIPORT_API_KEY` **and** `npm install @metriport/api-sdk` (not installed by default; untested against Metriport's live sandbox). Without them those routes return 503 with instructions.
 
@@ -311,10 +322,10 @@ curl "http://localhost:8080/fhir/Patient?_count=10&sex=male&condition=hypertensi
 curl "http://localhost:8080/fhir/\$generate?seed=1&_format=ndjson"
 curl "http://localhost:8080/fhir/metadata"
 ```
-- `/fhir/$generate` accepts GET query or POST JSON body: `seed`, `age`, `sex`, `condition`, `severity`, `date` (anchor timestamp, default `2026-01-01T00:00:00Z`), `signals` (comma list of `ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg`), plus the signal parameters (`durationSec`, `fs`, `rhythm`, `days`, ...).
+- `/fhir/$generate` accepts GET query or POST JSON body: `seed`, `age`, `sex`, `condition`, `severity`, `date` (anchor timestamp, default `2026-01-01T00:00:00Z`), `signals` (comma list of `ecg,ecg12,ppg,hrv,bp,cgm,resp,spirometry,spo2,accel,steps,eeg`), plus the signal parameters (`durationSec`, `fs`, `rhythm`, `days`, ...).
 - Every resource carries `meta.security` = `HTEST` (test health data) and a `synthetic` tag. Patient names are placeholders.
 - Vitals and labs use LOINC and UCUM (BP as the 85354-9 panel); Conditions carry SNOMED CT and ICD-10-CM; waveforms and CGM are `valueSampledData` (period in ms, missing readings as `E`). Waveform/signal observation codes use a project-local code system because no standard code was verified for them. Steps use LOINC 55423-8.
-- Status: covered by unit tests (ids, references, SampledData shape, tags) and, in CI, by the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)): 0 errors on all 27 generated resources and bundles (every condition, all 11 signals, cohort, searchset, CapabilityStatement, OperationDefinition). The validator's first run found 3 real defects, which were fixed ([#22](https://github.com/mobeloper/biodata_simulator_api/issues/22), [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23), [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24)). What this does **not** cover yet: the informational terminology check against `tx.fhir.org` still fails on display names for ICD-10-CM/SNOMED codes ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)), and waveform observations use a project-local code system ([#26](https://github.com/mobeloper/biodata_simulator_api/issues/26), [#28](https://github.com/mobeloper/biodata_simulator_api/issues/28)). Best-practice warnings remain (no `performer`, no narrative: [#30](https://github.com/mobeloper/biodata_simulator_api/issues/30), [#32](https://github.com/mobeloper/biodata_simulator_api/issues/32)). The live badge at the top shows the current result.
+- Status: covered by unit tests (ids, references, SampledData shape, tags) and, in CI, by the **official HL7 FHIR Validator** (see [Validation](#validation-fhir-and-hl7)): 0 errors on all 28 generated resources and bundles (every condition, all 12 signals, cohort, searchset, CapabilityStatement, OperationDefinition). The validator's first run found 3 real defects, which were fixed ([#22](https://github.com/mobeloper/biodata_simulator_api/issues/22), [#23](https://github.com/mobeloper/biodata_simulator_api/issues/23), [#24](https://github.com/mobeloper/biodata_simulator_api/issues/24)). What this does **not** cover yet: the informational terminology check against `tx.fhir.org` still fails on display names for ICD-10-CM/SNOMED codes ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)), and waveform observations use a project-local code system ([#26](https://github.com/mobeloper/biodata_simulator_api/issues/26), [#28](https://github.com/mobeloper/biodata_simulator_api/issues/28)). Best-practice warnings remain (no `performer`, no narrative: [#30](https://github.com/mobeloper/biodata_simulator_api/issues/30), [#32](https://github.com/mobeloper/biodata_simulator_api/issues/32)). The live badge at the top shows the current result.
 
 ## HL7 v2
 ```bash
@@ -328,7 +339,7 @@ Messages are HL7 v2.5.1 ER7 (`x-application/hl7-v2+er7`, `\r` segment separators
 - **ADT:** `MSH, EVN, PID, PV1`, plus `DG1` (ICD-10-CM) for each condition (except A03).
 - **ORU^R01:** one `OBR` for vitals and labs, with `OBX` rows carrying LOINC codes, UCUM units, reference ranges (age/sex ±2 SD, or clinical cut-offs for SpO2, fasting glucose and HbA1c) and `H`/`L`/`N` flags. Each requested signal gets its own `OBR`. Waveforms are `OBX` of type `NA` (numeric array, `^`-separated) with an `NTE` giving the sampling rate; 12-lead ECG and accelerometer use the OBX sub-ID for lead/axis. Signal codes use the local coding system `L`.
 - **MLLP:** set `MLLP_PORT=2575` to start a listener (binds `127.0.0.1` unless `MLLP_HOST` is set) that ACKs every message (`AA`, or `AE` if unparseable). To push generated messages into your own interface engine or system under test: `node scripts/hl7-send.js <host> <port> <adt|oru> seed=1 condition=hypertension signals=ecg`.
-- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). A CI job now parses it with **HAPI**, the reference open-source HL7 v2 library (see [Validation](#validation-fhir-and-hl7)); all 47 generated messages pass in CI and every negative control is rejected (live badge at the top). That is parser/data-type validation by one library; no formal conformance profile is checked ([#36](https://github.com/mobeloper/biodata_simulator_api/issues/36)), so treat the segment details as a good-faith baseline.
+- **Status:** covered by unit tests (segment structure, field positions, escaping, ACKs, an MLLP round trip). A CI job now parses it with **HAPI**, the reference open-source HL7 v2 library (see [Validation](#validation-fhir-and-hl7)); all 48 generated messages pass validation and every negative control is rejected (live badge at the top). That is parser/data-type validation by one library; no formal conformance profile is checked ([#36](https://github.com/mobeloper/biodata_simulator_api/issues/36)), so treat the segment details as a good-faith baseline.
 
 ## Cohorts and bulk export (CSV, NDJSON, Parquet)
 ```bash
@@ -340,7 +351,7 @@ curl "http://localhost:8080/v1/export"   # formats, signals, parameters, row lim
 ```
 - **Formats:** `csv` (RFC 4180, CRLF, empty cell = missing), `ndjson` and `jsonl` (one object per line, `null` = missing; `jsonl` adds the LLM styles below), `parquet` (typed columns, nulls preserved). CSV and NDJSON stream; Parquet is built in memory.
 - **Cohort parameters:** `n` (1–50,000), `seed`, `ageMin`, `ageMax`, `femalePct`, `mix=condition:fraction,...` (rest are healthy), `severity` (otherwise a mild/moderate/severe mix). Patient `i` uses seed `<seed>-<i>`, so a larger `n` extends a smaller cohort. Each patient's condition drives their signals (AFib rhythm, apnea, CGM profile).
-- **Signals:** `/v1/export/signals/{ecg,ecg12,ppg,bp,resp,spo2,cgm,accel,eeg,hrv,steps}` plus the usual signal parameters. Rows are one per sample with label columns for supervised learning: `r_peak` and `beat_type` (ECG), `systolic_peak` (PPG/BP), `breath_start` and `apnea` (respiration/SpO2), `meal_carbs_g` (CGM), `step` (accelerometer), `event` (EEG). 12-lead ECG has a `lead` column.
+- **Signals:** `/v1/export/signals/{ecg,ecg12,ppg,bp,resp,spirometry,spo2,cgm,accel,eeg,hrv,steps}` plus the usual signal parameters. Rows are one per sample with label columns for supervised learning: `r_peak` and `beat_type` (ECG), `systolic_peak` (PPG/BP), `breath_start` and `apnea` (respiration/SpO2), `meal_carbs_g` (CGM), `step` (accelerometer), `event` (EEG). 12-lead ECG has a `lead` column. Spirometry rows pair volume and flow, with height, pattern, phase and summary metrics.
 - **Limits:** about 5 million rows for CSV/NDJSON and 2 million for Parquet per request; larger requests get a 400 asking you to reduce `n`, `durationSec` or `fs`. Every response carries `X-Synthetic-Data: true`.
 - **Verified:** Parquet output was read back with `pyarrow` as well as with the JS reader used in the tests.
 
@@ -386,7 +397,7 @@ npm run mcp                                                                     
 |---|---|
 | `list_capabilities` | Conditions, signals, rhythms, EEG states, formats, standards. Call first. |
 | `generate_patient` | One patient with age/sex/condition-dependent vitals and labs (LOINC-coded). |
-| `generate_signal` | Any of the 11 signals. Returns metadata, metrics, ground-truth labels and a **short preview** (`max_samples`, default 100) with min/max/mean of the full array and a `_truncated` note, so results fit in an agent's context. |
+| `generate_signal` | Any of the 12 signals. Returns metadata, metrics, ground-truth labels and a **short preview** (`max_samples`, default 100) with min/max/mean of the full array and a `_truncated` note, so results fit in an agent's context. |
 | `generate_cohort` | N patients with a summary (sex, age, condition counts, mean vitals) and the first `patient_limit` patients. |
 | `generate_fhir_bundle` | One patient as a FHIR R4 Bundle (optionally with signals), or just a resource index. |
 | `generate_hl7_message` | ADT (A01/A03/A04/A08) or ORU^R01 as an array of segments. |
@@ -403,8 +414,8 @@ Generated output is checked by external tools, not just by this project's own te
 ```bash
 bash validation/run.sh all      # or: fhir | hl7     (npm run validate:standards)
 ```
-- **FHIR R4:** the official [HL7 FHIR Validator](https://github.com/hapifhir/org.hl7.fhir.core) (`validator_cli.jar` 7.0.6, pinned and verified against a SHA-256 before it runs) checks all 27 generated resources and bundles: every condition profile, all 11 signals, a cohort bundle, a searchset, the CapabilityStatement and the OperationDefinition. It validates structure and the FHIR vital-sign profiles. By default no terminology server is used; a second, non-blocking CI step also checks LOINC/SNOMED/ICD-10 codes against `tx.fhir.org`.
-- **HL7 v2.5.1:** [HAPI](https://hapifhir.github.io/hapi-hl7v2/) 2.6.0 parses all 47 generated messages (ADT A01/A03/A04/A08 and ORU^R01 with every signal) with its default validation rules (data-type formats such as TS, DT, NM, SI) and the v2.5.1 message model, and checks the version, processing id `T`, structure name and that each message re-encodes. HAPI is the reference open-source library; HL7 International publishes no official command-line validator for v2 messages, and **no formal conformance profile is checked**.
+- **FHIR R4:** the official [HL7 FHIR Validator](https://github.com/hapifhir/org.hl7.fhir.core) (`validator_cli.jar` 7.0.6, pinned and verified against a SHA-256 before it runs) checks all 28 generated resources and bundles: every condition profile, all 12 signals, a cohort bundle, a searchset, the CapabilityStatement and the OperationDefinition. It validates structure and the FHIR vital-sign profiles. By default no terminology server is used; a second, non-blocking CI step also checks LOINC/SNOMED/ICD-10 codes against `tx.fhir.org`.
+- **HL7 v2.5.1:** [HAPI](https://hapifhir.github.io/hapi-hl7v2/) 2.6.0 parses all 48 generated messages (ADT A01/A03/A04/A08 and ORU^R01 with every signal) with its default validation rules (data-type formats such as TS, DT, NM, SI) and the v2.5.1 message model, and checks the version, processing id `T`, structure name and that each message re-encodes. HAPI is the reference open-source library; HL7 International publishes no official command-line validator for v2 messages, and **no formal conformance profile is checked**.
 - **Negative controls:** both validators are also run on deliberately broken inputs (`validation/negative/`) and the job fails if any is accepted, because a validator that accepts everything proves nothing.
-- **Current result** (live: the badge at the top, or the [workflow runs](https://github.com/mobeloper/biodata_simulator_api/actions/workflows/validate-standards.yml)): the two **blocking** checks pass: FHIR (27 resources/bundles, 0 errors, no terminology server) and HL7 (47/47 messages). All 6 negative controls (2 FHIR, 4 HL7) are rejected. The **informational** terminology step (`FHIR_TX=https://tx.fhir.org/r4`) currently **fails** on display names ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)); it does not fail the workflow, but it now raises a warning annotation and a job-summary note so a green badge cannot hide it. The first run's findings (#22, #23, #24) were fixed; [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) tracks making the checks required on pull requests.
+- **Current result** (live: the badge at the top, or the [workflow runs](https://github.com/mobeloper/biodata_simulator_api/actions/workflows/validate-standards.yml)): the two **blocking** checks pass: FHIR (28 resources/bundles, 0 errors, no terminology server) and HL7 (48/48 messages). All 6 negative controls (2 FHIR, 4 HL7) are rejected. The **informational** terminology step (`FHIR_TX=https://tx.fhir.org/r4`) currently **fails** on display names ([#27](https://github.com/mobeloper/biodata_simulator_api/issues/27)); it does not fail the workflow, but it now raises a warning annotation and a job-summary note so a green badge cannot hide it. The first run's findings (#22, #23, #24) were fixed; [#25](https://github.com/mobeloper/biodata_simulator_api/issues/25) tracks making the checks required on pull requests.
 - **Needs** Node, Java 17+ and (for HL7) Maven; the first FHIR run downloads about 195 MB into `validation/.cache`.

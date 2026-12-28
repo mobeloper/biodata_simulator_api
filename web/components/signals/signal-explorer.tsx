@@ -50,8 +50,8 @@ export function SignalExplorer({ signalId, controls }: { signalId: string; contr
     ? `${def.title}, seed ${params.seed}${result.durationSec ? `, ${result.durationSec} seconds` : ""}${result.fs ? ` at ${result.fs} hertz` : ""}${model?.overlays.length ? `, with ${model.overlays.map((o) => `${o.at?.length ?? o.bands?.length ?? 0} ${o.label.toLowerCase()}`).join(" and ")}` : ""}`
     : def.title;
 
-  const fhir = React.useMemo(() => (tab === "fhir" ? truncateDeep(toFhir(signalId, deferred), 12, 160) : null), [tab, signalId, deferred]);
-  const hl7 = React.useMemo(() => (tab === "hl7" ? truncateLines(toHl7(signalId, deferred)) : null), [tab, signalId, deferred]);
+  const fhir = React.useMemo(() => (run.data && tab === "fhir" ? truncateDeep(toFhir(signalId, deferred), 12, 160) : null), [tab, signalId, deferred, run.data]);
+  const hl7 = React.useMemo(() => (run.data && tab === "hl7" ? truncateLines(toHl7(signalId, deferred)) : null), [tab, signalId, deferred, run.data]);
   const fhirError = tab === "fhir" || tab === "hl7" ? run.error : null;
 
   const num = (name: string, fallback: number) => (typeof params[name] === "number" ? (params[name] as number) : fallback);
@@ -78,12 +78,12 @@ export function SignalExplorer({ signalId, controls }: { signalId: string; contr
               </div>
             </Field>
             <Field id="age" label={`Age: ${num("age", 40)}`}>
-              <Slider id="age" min={0} max={100} step={1} value={[num("age", 40)]} onValueChange={([v]) => update({ age: v })} aria-label="Age" />
+              <Slider id="age" min={signalId === "spirometry" ? 18 : 0} max={signalId === "spirometry" ? 85 : 100} step={1} value={[num("age", 40)]} onValueChange={([v]) => update({ age: v })} aria-label="Age" />
             </Field>
             <Field id="sex" label="Sex">
               <Select id="sex" value={String(params.sex)} onValueChange={(v) => update({ sex: v })} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
             </Field>
-            <Field id="condition" label="Condition" hint="Changes vitals, rhythm, apnea and glucose profile.">
+            <Field id="condition" label="Condition" hint={signalId === "spirometry" ? "COPD and asthma simulate an obstructive pattern." : "Changes vitals, rhythm, apnea and glucose profile."}>
               <Select id="condition" value={String(params.condition)} onValueChange={(v) => update({ condition: v })} options={[{ value: "healthy", label: "Healthy" }, ...conditionOptions.filter((o) => o.value !== "healthy")]} />
             </Field>
             <Field id="severity" label="Severity">
@@ -161,13 +161,14 @@ export function SignalExplorer({ signalId, controls }: { signalId: string; contr
                   </div>
                 ) : null}
                 <SignalChart model={model} visibleOverlays={visible} ariaLabel={summary} />
+                {model.flowVolume && <SignalChart model={model.flowVolume} ariaLabel="Expiratory flow against expired volume" />}
                 <p className="text-xs text-muted">Drag on the chart to zoom, double-click to reset.</p>
               </div>
             ) : run.error ? null : <Alert>This signal has no chart view yet; see the Data tab.</Alert>}
 
             {metrics.length ? (
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-                {metrics.map((m) => <MetricTile key={m.key} label={m.label} value={typeof m.value === "number" ? fmt(m.value, 1) : m.value} unit={m.unit} />)}
+                {metrics.map((m) => <MetricTile key={m.key} label={m.label} value={typeof m.value === "number" ? fmt(m.value, signalId === "spirometry" ? 2 : 1) : m.value} unit={m.unit} />)}
               </div>
             ) : null}
           </TabsContent>

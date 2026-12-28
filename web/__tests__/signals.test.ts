@@ -3,6 +3,16 @@ import { generate, SIGNAL_IDS } from "@/lib/engine";
 import { chartFor, getSignalDefs, MANIFEST } from "@/lib/signals";
 
 describe("signal registry smoke test", () => {
+  it("uses the same volumes for the time and flow-volume charts", () => {
+    const def = MANIFEST.find((d) => d.id === "spirometry")!;
+    const { result } = generate(def.id, { condition: "asthma" });
+    const chart = chartFor(def, result)!;
+    expect(chart.channels[0].y).toEqual(result.volumeL);
+    expect(chart.flowVolume?.x).toEqual(result.volumeL);
+    expect(chart.flowVolume?.channels[0].y).toEqual(result.flowLps);
+    expect(chart.overlays[0].at).toEqual([1]);
+  });
+
   it("the manifest has no entry for a signal the engine does not have", () => {
     for (const d of MANIFEST) expect(SIGNAL_IDS).toContain(d.id);
   });
