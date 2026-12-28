@@ -65,6 +65,8 @@ The production site reports anonymous Core Web Vitals (LCP, INP, CLS, ...) to Ve
 
 `npm run test:build` (`scripts/check-no-third-party.mjs`) verifies that the static build (`web/out`) makes no third-party requests (`<script src>`, `<link href>`, `<img src>`, CSS `url(...)`/`@import`, or `fetch("http(s)://...")`).
 
+A `<link>` whose only relation is `canonical` identifies the page without fetching a resource. The check still reports external stylesheets, icons and preloads, even when they use the same host as the canonical URL.
+
 Documented allowlist (non-network namespace/schema URLs):
 - `http://www.w3.org/2000/svg` / `https://www.w3.org/2000/svg`
 - `http://www.w3.org/1999/xhtml`

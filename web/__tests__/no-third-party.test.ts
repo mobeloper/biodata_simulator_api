@@ -5,17 +5,29 @@ import { describe, expect, it } from 'vitest';
 import { findThirdPartyRequests } from '../scripts/check-no-third-party.mjs';
 
 describe('check-no-third-party', () => {
-  it('rejects an external <script src> in a temporary fixture (negative control)', () => {
+  it('rejects external scripts and loadable links but ignores canonical metadata', () => {
     const dir = mkdtempSync(join(tmpdir(), 'no-third-party-'));
     try {
       writeFileSync(
         join(dir, 'index.html'),
-        '<!doctype html><html><head><script src="https://cdn.example.com/app.js"></script></head><body></body></html>',
+        [
+          '<!doctype html><html><head>',
+          '<link rel="canonical" href="https://site.example/signals/"/>',
+          '<link href="https://site.example/" rel="CANONICAL">',
+          '<script src="https://cdn.example.com/app.js"></script>',
+          '<link rel="stylesheet" href="https://site.example/style.css">',
+          '<link href="https://site.example/font.woff2" rel="preload" as="font">',
+          '<link rel="canonical stylesheet" href="https://site.example/mixed.css">',
+          '</head><body></body></html>',
+        ].join('\n'),
         'utf8',
       );
       const violations = findThirdPartyRequests(dir);
       expect(violations).toEqual([
         { file: 'index.html', kind: 'html-resource', url: 'https://cdn.example.com/app.js' },
+        { file: 'index.html', kind: 'html-resource', url: 'https://site.example/style.css' },
+        { file: 'index.html', kind: 'html-resource', url: 'https://site.example/font.woff2' },
+        { file: 'index.html', kind: 'html-resource', url: 'https://site.example/mixed.css' },
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
