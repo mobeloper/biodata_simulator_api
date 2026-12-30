@@ -304,7 +304,7 @@ export function getPatient(req, res) {
     }
 }
 
-// Signals: GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spo2,accel,steps,eeg}
+// Signals: GET /v1/signals/{ecg,ecg12,ppg,hrv,bp,cgm,resp,spirometry,spo2,accel,steps,eeg}
 // All logic lives in engine/signals/registry.js (shared with the FHIR formatter).
 import { runSignal } from "../engine/signals/registry.js";
 
@@ -321,6 +321,7 @@ export const getPpg = signalHandler("ppg");
 export const getHrv = signalHandler("hrv");
 export const getCgm = signalHandler("cgm");
 export const getResp = signalHandler("resp");
+export const getSpirometry = signalHandler("spirometry");
 export const getSpo2 = signalHandler("spo2");
 export const getBp = signalHandler("bp");
 export const getAccel = signalHandler("accel");

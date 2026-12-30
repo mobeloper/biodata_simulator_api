@@ -19,6 +19,7 @@ export interface ChartModel {
   yLabel: string;
   channels: Channel[];
   overlays: Overlay[];
+  flowVolume?: ChartModel;
 }
 
 const range = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i));
@@ -29,6 +30,17 @@ const range = (n: number, f: (i: number) => number) => Array.from({ length: n },
  */
 export function inferChartModel(r: SignalResult): ChartModel | null {
   const unit = r.unit ? ` (${r.unit})` : "";
+  if (r.volumeL && r.flowLps && r.fs) {
+    return {
+      kind: "line", layout: "single", x: range(r.volumeL.length, (i) => i / r.fs!),
+      xLabel: "Time (s)", yLabel: "Expired volume (L)",
+      channels: [{ id: "volume", label: "Volume", y: r.volumeL }], overlays: [],
+      flowVolume: {
+        kind: "line", layout: "single", x: r.volumeL, xLabel: "Expired volume (L)", yLabel: "Flow (L/s)",
+        channels: [{ id: "flow", label: "Expiratory flow", y: r.flowLps }], overlays: [],
+      },
+    };
+  }
   if (r.leads) {
     const ids = r.leadOrder ?? Object.keys(r.leads);
     const n = r.leads[ids[0]].length;

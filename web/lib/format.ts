@@ -3,10 +3,10 @@ import type { Metrics } from "./engine";
 /** Display helpers shared by the explorer tabs. */
 
 const UNIT_SUFFIX: [RegExp, string, string][] = [
-  [/Mgdl$/, "mg/dL", ""], [/Pct$/, "%", ""], [/Ms$/, "ms", ""], [/Bpm$/, "bpm", ""], [/Hz$/, "Hz", ""], [/Spm$/, "steps/min", ""], [/Sec(onds)?$/, "s", ""],
+  [/Lps$/, "L/s", ""], [/L$/, "L", ""], [/Mgdl$/, "mg/dL", ""], [/Pct$/, "%", ""], [/Ms$/, "ms", ""], [/Bpm$/, "bpm", ""], [/Hz$/, "Hz", ""], [/Spm$/, "steps/min", ""], [/Sec(onds)?$/, "s", ""],
 ];
 
-const LABEL_OVERRIDES: Record<string, string> = { dominantHz: "Dominant frequency", nnCount: "Normal beats", meanNnMs: "Mean NN interval", meanHrBpm: "Mean heart rate", sdnnMs: "SDNN", rmssdMs: "RMSSD", pnn50: "pNN50", gmiPct: "GMI", cvPct: "Glucose variability (CV)", t90Pct: "Time below 90%" };
+const LABEL_OVERRIDES: Record<string, string> = { fev1L: "FEV₁", fvcL: "FVC", pefLps: "PEF", fev1Fvc: "FEV₁/FVC", dominantHz: "Dominant frequency", nnCount: "Normal beats", meanNnMs: "Mean NN interval", meanHrBpm: "Mean heart rate", sdnnMs: "SDNN", rmssdMs: "RMSSD", pnn50: "pNN50", gmiPct: "GMI", cvPct: "Glucose variability (CV)", t90Pct: "Time below 90%" };
 
 export interface MetricItem { key: string; label: string; value: number | string; unit?: string }
 

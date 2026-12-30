@@ -7,7 +7,7 @@ import { cohorts } from "../controllers/cohort.controller.js";
 import { exportPatients, exportSignals, exportInfo } from "../controllers/export.controller.js";
 import { adt, oru } from "../controllers/hl7.controller.js";
 import { metadata, generate, searchPatients, operationDefinition } from "../controllers/fhir.controller.js";
-import {allDummy, authLogin, getActivity, getSleep, receiveHealthDataFromMetriport, authUserInfo, getPatient, getEcg, getEcg12, getPpg, getHrv, getCgm, getResp, getSpo2, getBp, getAccel, getSteps, getEeg} from "../controllers/health.controller.js"
+import {allDummy, authLogin, getActivity, getSleep, receiveHealthDataFromMetriport, authUserInfo, getPatient, getEcg, getEcg12, getPpg, getHrv, getCgm, getResp, getSpirometry, getSpo2, getBp, getAccel, getSteps, getEeg} from "../controllers/health.controller.js"
 
 const router = Router();
 
@@ -40,6 +40,7 @@ export default app => {
     router.get("/v1/signals/ecg12",getEcg12);
     router.get("/v1/signals/cgm",getCgm);
     router.get("/v1/signals/resp",getResp);
+    router.get("/v1/signals/spirometry",getSpirometry);
     router.get("/v1/signals/spo2",getSpo2);
     router.get("/v1/signals/bp",getBp);
     router.get("/v1/signals/accel",getAccel);

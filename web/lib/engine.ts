@@ -34,6 +34,8 @@ export interface SignalResult {
   fs?: number;
   durationSec?: number;
   samples?: (number | null)[];
+  volumeL?: number[];
+  flowLps?: number[];
   values?: (number | null)[];
   timestamps?: string[];
   intervalMin?: number;

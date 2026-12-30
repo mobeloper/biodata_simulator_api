@@ -47,5 +47,6 @@ export const SIGNAL_DISPLAY = {
   ecg: "ECG waveform (synthetic)", ecg12: "12-lead ECG waveform (synthetic)", ppg: "Photoplethysmogram waveform (synthetic)",
   bp: "Arterial blood pressure waveform (synthetic)", resp: "Respiration waveform (synthetic)", spo2: "SpO2 time series (synthetic)",
   cgm: "Continuous glucose monitor readings (synthetic)", accel: "Accelerometer waveform (synthetic)", eeg: "EEG waveform (synthetic)",
+  spirometry: "Forced expiration (synthetic)",
   hrv: "Heart rate variability (synthetic)",
 };

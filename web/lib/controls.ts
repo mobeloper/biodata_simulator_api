@@ -28,7 +28,7 @@ const LABELS: Record<string, string> = {
   hr: "Heart rate (bpm)", rhythm: "Rhythm", durationSec: "Duration (s)", fs: "Sampling rate (Hz)", noise: "Noise", ectopicRate: "Ectopic beat rate",
   lead: "Lead", sbp: "Systolic (mmHg)", dbp: "Diastolic (mmHg)", rr: "Breaths per minute", apneaIndex: "Apnea events per hour", baseline: "Baseline SpO2 (%)",
   dropoutRate: "Dropout rate", activity: "Activity", state: "Brain state", days: "Days", intervalMin: "Reading interval (min)", activityLevel: "Activity level",
-  cgmCondition: "Glucose profile",
+  cgmCondition: "Glucose profile", heightCm: "Height (cm)", bronchodilator: "Bronchodilator phase",
 };
 
 function resolve(p: OpenApiParam): OpenApiParam {
