@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricTile } from "@/components/ui/metric-tile";
+import { RangeBar } from "@/components/ui/range-bar";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkline } from "@/components/signals/sparkline";
@@ -72,8 +73,21 @@ export default function DesignPage() {
       <Section title="Cards, metrics and feedback">
         <div className="grid gap-4 md:grid-cols-3">
           <Card><CardHeader><CardTitle>Card title</CardTitle><CardDescription>A short description</CardDescription></CardHeader><CardContent>Card content goes here.</CardContent></Card>
-          <MetricTile label="Heart rate" value="72" unit="bpm" hint="Normal 52–92" />
-          <MetricTile label="SpO2" value="93" unit="%" tone="warning" hint="Low (normal 95–100)" />
+          <MetricTile label="Heart rate" value="72" unit="bpm" hint="Normal 52–92">
+            <RangeBar value={72} low={52} high={92} label="Heart rate" unit="bpm" />
+          </MetricTile>
+          <MetricTile label="SpO2" value="93" unit="%" tone="warning" badge={<Badge variant="warning"><span aria-hidden>↓</span> Low</Badge>} hint="Low (normal 95–100)">
+            <RangeBar value={93} low={95} high={100} label="SpO2" unit="%" />
+          </MetricTile>
+        </div>
+        <div className="mt-4 rounded-md border border-border bg-surface p-4">
+          <div className="text-sm font-semibold">Range bars</div>
+          <p className="mt-1 text-xs text-muted">Normal range as a bounded band; value encoded by shape as well as colour (circle = normal, left triangle = low, right triangle = high, clamped at the axis edge when far outside).</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div><div className="mb-1 text-xs text-muted">Low (SpO2 93%, normal 95–100)</div><RangeBar value={93} low={95} high={100} label="SpO2" unit="%" /></div>
+            <div><div className="mb-1 text-xs text-muted">Normal (HR 72 bpm, normal 52–92)</div><RangeBar value={72} low={52} high={92} label="Heart rate" unit="bpm" /></div>
+            <div><div className="mb-1 text-xs text-muted">High, clamped (Glucose 180, normal 70–99)</div><RangeBar value={180} low={70} high={99} label="Fasting glucose" unit="mg/dL" /></div>
+          </div>
         </div>
         <div className="mt-4 grid gap-3">
           <Alert>Information: neutral guidance for the user.</Alert>
