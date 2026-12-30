@@ -18,6 +18,18 @@ function isAllowed(url) {
   return ALLOWED_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
 }
 
+// Canonical metadata identifies a document and does not load a resource.
+// Parse quoted attributes as a whole so their values cannot supply another rel.
+function isCanonicalLink(tag) {
+  const attrs = tag.matchAll(/\s+([^\s"'=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g);
+  for (const [, key, double, single, bare] of attrs) {
+    if (key.toLowerCase() === 'rel') {
+      return (double ?? single ?? bare).trim().toLowerCase() === 'canonical';
+    }
+  }
+  return false;
+}
+
 function walkFiles(dir, out = []) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -41,9 +53,10 @@ export function findThirdPartyRequests(outDir) {
   const violations = [];
   const files = walkFiles(outDir);
 
+  const linkPattern = /<link\b[^>]*\bhref\s*=\s*["'](https?:\/\/[^"']+)["'][^>]*>/gi;
   const htmlResourcePatterns = [
     /<script\b[^>]*\bsrc=["'](https?:\/\/[^"']+)["']/gi,
-    /<link\b[^>]*\bhref=["'](https?:\/\/[^"']+)["']/gi,
+    linkPattern,
     /<img\b[^>]*\bsrc=["'](https?:\/\/[^"']+)["']/gi,
   ];
   const cssPatterns = [
@@ -62,6 +75,7 @@ export function findThirdPartyRequests(outDir) {
       regex.lastIndex = 0;
       let match;
       while ((match = regex.exec(content)) !== null) {
+        if (regex === linkPattern && isCanonicalLink(match[0])) continue;
         const url = match[1];
         if (!isAllowed(url)) {
           violations.push({ file: rel, kind, url });
