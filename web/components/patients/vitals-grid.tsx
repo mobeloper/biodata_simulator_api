@@ -1,5 +1,7 @@
 import { Tooltip } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
 import { MetricTile } from "@/components/ui/metric-tile";
+import { RangeBar } from "@/components/ui/range-bar";
 import { normalRange, type Patient } from "@/lib/engine";
 import { fmt } from "@/lib/utils";
 
@@ -17,14 +19,19 @@ export function VitalsGrid({ patient }: { patient: Patient }) {
       {Object.entries(patient.vitals).map(([name, v]) => {
         const r = normalRange(name, patient.demographics);
         const flag = r ? (v.value > r.high ? "High" : v.value < r.low ? "Low" : null) : null;
+        const unit = UNITS[v.unit] ?? v.unit;
+        const label = labelize(name);
         const tile = (
           <MetricTile
-            label={labelize(name)}
+            label={label}
             value={fmt(v.value, 1)}
-            unit={UNITS[v.unit] ?? v.unit}
+            unit={unit}
             tone={flag ? "warning" : "default"}
+            badge={flag ? <Badge variant="warning"><span aria-hidden>{flag === "High" ? "↑" : "↓"}</span> {flag}</Badge> : undefined}
             hint={flag ? `${flag} (normal ${fmt(r!.low, 0)}–${fmt(r!.high, 0)})` : r ? `Normal ${fmt(r.low, 0)}–${fmt(r.high, 0)}` : undefined}
-          />
+          >
+            {r ? <RangeBar value={v.value} low={r.low} high={r.high} label={label} unit={unit} /> : null}
+          </MetricTile>
         );
         return <Tooltip key={name} content={`LOINC ${v.loinc}`}><div tabIndex={0} className="rounded-md">{tile}</div></Tooltip>;
       })}

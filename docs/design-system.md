@@ -33,7 +33,7 @@ Inter Variable for text, JetBrains Mono Variable for numbers and code (self-host
 Radii 8 / 12 / 16 px (`rounded-md` / `rounded-lg`), soft card shadow, a subtle ECG-paper grid (`.monitor-grid`) behind charts.
 
 ## Components (`web/components/ui`)
-Button, Badge, Card, Tabs, Select, Slider, Switch, Tooltip, Skeleton, Alert, CodeBlock (copy button), MetricTile, Field/Input. Domain components: `SignalChart` (uPlot, with marker and band overlays and synced multichannel layouts), `Sparkline` (SVG), `SignalExplorer`, `SignalCard`, `VitalsGrid`, `CohortSummary`, `BarChart`, `MonitorPanel`.
+Button, Badge, Card, Tabs, Select, Slider, Switch, Tooltip, Skeleton, Alert, CodeBlock (copy button), MetricTile, RangeBar, Field/Input. Domain components: `SignalChart` (uPlot, with marker and band overlays and synced multichannel layouts), `Sparkline` (SVG), `SignalExplorer`, `SignalCard`, `VitalsGrid`, `CohortSummary`, `BarChart`, `MonitorPanel`.
 
 ## How to add things
 - **A component:** put it in `components/ui` (generic) or a domain folder; style with tokens; add it to `app/design/page.tsx` so it is documented and visible in both themes.
