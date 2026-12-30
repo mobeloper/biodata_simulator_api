@@ -5,6 +5,7 @@ import { conditions, SEVERITY } from "./conditions.js";
 const LIMITS = {
   heartRate: [30, 220], respiratoryRate: [6, 60], systolic: [60, 260], diastolic: [30, 150],
   spo2: [70, 100], temperature: [34, 41.5], glucoseFasting: [40, 600], hba1c: [3.5, 15],
+  ldlCholesterol: [30, 300], hdlCholesterol: [10, 120], triglycerides: [30, 1000],
 };
 
 export function generatePatient({ seed = 1, age, sex, condition = "healthy", severity = "moderate" } = {}) {

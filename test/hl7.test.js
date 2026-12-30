@@ -37,7 +37,7 @@ test("ADT events: A03 has no DG1; A04 defaults to outpatient; invalid event reje
 test("ORU^R01: OBX vitals have LOINC, UCUM, range and abnormal flags; set IDs sequential", () => {
   const { er7 } = buildOru(P);
   const obx = seg(er7, "OBX");
-  assert.equal(obx.length, 8);
+  assert.equal(obx.length, 11); // 8 vitals + LDL, HDL, triglycerides
   obx.forEach((o, i) => assert.equal(field(o, 1), String(i + 1)));
   const hr = obx.find((o) => field(o, 3).startsWith("8867-4"));
   assert.equal(field(hr, 2), "NM"); assert.match(field(hr, 6), /^\/min\^beats\/minute\^UCUM$/); assert.match(field(hr, 7), /^\d+(\.\d)?-\d+(\.\d)?$/);
